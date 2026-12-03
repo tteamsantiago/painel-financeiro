@@ -3257,8 +3257,8 @@ function salvarPersonalizacao(){
 }
 
 // ── Sidebar Order ──
-const SB_KEYS_DEFAULT = ['dashboard','importar','categorias','crm','contratos','instagram','minerador','vendas','relatorio','metas','fechamento','equipe'];
-let SB_ORDEM = (()=>{ try{ return JSON.parse(localStorage.getItem('sb-order'))||null; }catch(e){return null;} })()||SB_KEYS_DEFAULT.slice();
+const SB_KEYS_DEFAULT = ['dashboard','importar','categorias','crm','contratos','instagram','minerador','vendas','relatorio','metas','fechamento','equipe','influencers'];
+let SB_ORDEM = (()=>{ try{ const o=JSON.parse(localStorage.getItem('sb-order')); if(o&&!o.includes('influencers')){o.push('influencers');} return o||null; }catch(e){return null;} })()||SB_KEYS_DEFAULT.slice();
 
 function aplicarOrdemSidebar(ordem){
   const nav = document.querySelector('aside nav');
