@@ -5310,6 +5310,8 @@ async function carregarRoleUsuario(){
     document.querySelectorAll('.page').forEach(x=>x.classList.remove('active'));
     const pg=document.getElementById('page-influencers');
     if(pg) pg.classList.add('active');
+    // Para influencer e pendente: oculta hambúrguer (sidebar não existe para elas)
+    document.getElementById('mob-hamburger')?.style.setProperty('display','none','important');
     if(infData.status==='pendente'){
       USUARIO_ROLE='pendente';
       document.getElementById('inf-pendente-view').style.display='block';
@@ -9055,8 +9057,8 @@ async function renderPortalInfluencer(){
       </div>`;
     }else{
       statusArea=`<div style="display:flex;gap:8px;flex-wrap:wrap;">
-        <button class="btn bp" onclick="marcarPostComoFeito('${p.id}')" style="font-size:12px;display:flex;align-items:center;gap:5px;"><svg width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg> Postei!</button>
-        <button class="btn" onclick="abrirModalJust('${p.id}','${(p.descricao||p.tipo_post).replace(/'/g,'&#39;')}')" style="font-size:12px;border-color:#ef4444;color:#dc2626;">Nao consegui postar</button>
+        <button class="btn bp" onclick="marcarPostComoFeito('${p.id}')" style="font-size:13px;padding:9px 16px;display:flex;align-items:center;gap:5px;"><svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg> Postei!</button>
+        <button class="btn" onclick="abrirModalJust('${p.id}','${(p.descricao||p.tipo_post).replace(/'/g,'&#39;')}')" style="font-size:13px;padding:9px 16px;border-color:#ef4444;color:#dc2626;">N&atilde;o consegui postar</button>
       </div>`;
     }
     return`<div style="background:#fff;border:1px solid #e5e7eb;border-radius:12px;padding:16px;margin-bottom:12px;">
