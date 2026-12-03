@@ -1105,64 +1105,62 @@ body[data-readonly] [data-write],body[data-readonly] .btn-marcar{display:none!im
     </div>
   </div>
 
-  <!-- Modal: Planejar Mês em Lote -->
-  <div id="modal-bulk-plan" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:1000;align-items:flex-start;justify-content:center;padding:40px 16px;overflow-y:auto;">
-    <div style="background:#fff;border-radius:16px;padding:28px;width:720px;max-width:98vw;position:relative;">
-      <button onclick="fecharBulkPlanner()" style="position:absolute;top:16px;right:16px;border:none;background:none;cursor:pointer;font-size:22px;color:#9ca3af;line-height:1;">×</button>
-      <h3 style="font-size:16px;font-weight:700;margin-bottom:4px;">Planejar Cronograma do M&ecirc;s</h3>
-      <p style="font-size:12px;color:#6b7280;margin-bottom:20px;" id="bulk-mes-label">Adicione os posts e selecione quem vai postar cada um</p>
+  <!-- Modal: Calendário Planejador -->
+  <div id="modal-bulk-plan" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:1000;align-items:flex-start;justify-content:center;padding:30px 12px;overflow-y:auto;">
+    <div style="background:#fff;border-radius:16px;padding:24px 28px;width:960px;max-width:98vw;position:relative;">
+      <button onclick="fecharBulkPlanner()" style="position:absolute;top:14px;right:16px;border:none;background:none;cursor:pointer;font-size:22px;color:#9ca3af;line-height:1;">×</button>
 
-      <!-- Formulário de adição -->
-      <div style="background:#f9fafb;border:1px solid #e5e7eb;border-radius:10px;padding:18px;margin-bottom:20px;">
-        <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:10px;">
-          <div>
-            <label style="font-size:12px;font-weight:600;color:#374151;display:block;margin-bottom:4px;">Data</label>
-            <input type="date" id="bulk-data" style="width:100%;">
-          </div>
-          <div>
-            <label style="font-size:12px;font-weight:600;color:#374151;display:block;margin-bottom:4px;">Tipo</label>
-            <select id="bulk-tipo" style="width:100%;">
-              <option value="Reels">Reels</option>
-              <option value="Feed">Feed</option>
-              <option value="Stories">Stories</option>
-              <option value="Carrossel">Carrossel</option>
-              <option value="Live">Live</option>
-            </select>
-          </div>
+      <!-- Header -->
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:20px;flex-wrap:wrap;gap:12px;">
+        <div>
+          <h3 style="font-size:16px;font-weight:700;margin-bottom:2px;">Planejar Cronograma</h3>
+          <p style="font-size:12px;color:#6b7280;">Clique em um dia para adicionar posts</p>
         </div>
-        <div style="margin-bottom:14px;">
-          <label style="font-size:12px;font-weight:600;color:#374151;display:block;margin-bottom:4px;">Descricao (opcional)</label>
-          <input type="text" id="bulk-desc" placeholder="Ex: Post de antes e depois, protocolo de treino..." style="width:100%;">
+        <div style="display:flex;align-items:center;gap:10px;">
+          <button onclick="navMesCalendario(-1)" style="width:30px;height:30px;border:1px solid #e5e7eb;border-radius:6px;background:#fff;cursor:pointer;font-size:14px;display:flex;align-items:center;justify-content:center;">&#8592;</button>
+          <span id="cal-mes-titulo" style="font-size:14px;font-weight:700;color:#111827;min-width:150px;text-align:center;"></span>
+          <button onclick="navMesCalendario(1)" style="width:30px;height:30px;border:1px solid #e5e7eb;border-radius:6px;background:#fff;cursor:pointer;font-size:14px;display:flex;align-items:center;justify-content:center;">&#8594;</button>
         </div>
-        <div style="margin-bottom:14px;">
-          <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;">
-            <label style="font-size:12px;font-weight:600;color:#374151;">Influencers que vao postar</label>
-            <button onclick="bulkToggleTodas()" style="font-size:11px;color:#6366f1;background:none;border:none;cursor:pointer;font-weight:600;" id="bulk-btn-todas">Selecionar todas</button>
-          </div>
-          <div id="bulk-inf-checks" style="display:flex;flex-wrap:wrap;gap:8px;"></div>
-        </div>
-        <button class="btn bp" onclick="adicionarAoBulk()" style="width:100%;display:flex;align-items:center;justify-content:center;gap:6px;">
-          <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
-          Adicionar ao Cronograma
-        </button>
       </div>
 
-      <!-- Lista de posts planejados -->
-      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;">
-        <div style="font-size:11px;font-weight:700;color:#6b7280;text-transform:uppercase;letter-spacing:.08em;">Posts planejados (<span id="bulk-count">0</span>)</div>
-        <span id="bulk-entries-count" style="font-size:12px;color:#6b7280;"></span>
-      </div>
-      <div id="bulk-lista" style="max-height:280px;overflow-y:auto;margin-bottom:20px;">
-        <div class="empty" style="padding:16px;">Nenhum post adicionado ainda</div>
+      <!-- Legenda tipos -->
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px;">
+        <span style="font-size:11px;background:#7c3aed;color:#fff;border-radius:4px;padding:2px 7px;">Reels</span>
+        <span style="font-size:11px;background:#2563eb;color:#fff;border-radius:4px;padding:2px 7px;">Feed</span>
+        <span style="font-size:11px;background:#ea580c;color:#fff;border-radius:4px;padding:2px 7px;">Stories</span>
+        <span style="font-size:11px;background:#16a34a;color:#fff;border-radius:4px;padding:2px 7px;">Carrossel</span>
+        <span style="font-size:11px;background:#dc2626;color:#fff;border-radius:4px;padding:2px 7px;">Live</span>
       </div>
 
-      <!-- Rodape -->
-      <div style="display:flex;gap:10px;justify-content:flex-end;border-top:1px solid #f1f5f9;padding-top:16px;">
-        <button class="btn" onclick="fecharBulkPlanner()">Cancelar</button>
-        <button class="btn bp" onclick="salvarBulkCronograma()" id="bulk-btn-salvar" disabled style="opacity:.5;display:flex;align-items:center;gap:6px;">
-          <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg>
-          Salvar cronograma
-        </button>
+      <!-- Layout: Calendário + Painel lateral -->
+      <div style="display:grid;grid-template-columns:1fr 290px;gap:20px;min-height:420px;">
+
+        <!-- Calendário -->
+        <div>
+          <div style="display:grid;grid-template-columns:repeat(7,1fr);gap:4px;margin-bottom:4px;">
+            <div style="font-size:10px;font-weight:700;color:#9ca3af;text-align:center;padding:4px 0;">Dom</div>
+            <div style="font-size:10px;font-weight:700;color:#9ca3af;text-align:center;padding:4px 0;">Seg</div>
+            <div style="font-size:10px;font-weight:700;color:#9ca3af;text-align:center;padding:4px 0;">Ter</div>
+            <div style="font-size:10px;font-weight:700;color:#9ca3af;text-align:center;padding:4px 0;">Qua</div>
+            <div style="font-size:10px;font-weight:700;color:#9ca3af;text-align:center;padding:4px 0;">Qui</div>
+            <div style="font-size:10px;font-weight:700;color:#9ca3af;text-align:center;padding:4px 0;">Sex</div>
+            <div style="font-size:10px;font-weight:700;color:#9ca3af;text-align:center;padding:4px 0;">S&aacute;b</div>
+          </div>
+          <div id="cal-grid" style="display:grid;grid-template-columns:repeat(7,1fr);gap:4px;"></div>
+        </div>
+
+        <!-- Painel lateral do dia -->
+        <div id="cal-right-panel" style="border-left:1px solid #f1f5f9;padding-left:20px;overflow-y:auto;max-height:520px;">
+          <div style="font-size:13px;color:#9ca3af;padding-top:40px;text-align:center;">
+            <svg width="32" height="32" fill="none" stroke="#d1d5db" stroke-width="1.5" viewBox="0 0 24 24" style="display:block;margin:0 auto 10px;"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+            Clique em um dia
+          </div>
+        </div>
+      </div>
+
+      <!-- Rodapé -->
+      <div style="border-top:1px solid #f1f5f9;margin-top:20px;padding-top:16px;display:flex;justify-content:flex-end;">
+        <button class="btn" onclick="fecharBulkPlanner()">Fechar</button>
       </div>
     </div>
   </div>
@@ -8649,108 +8647,150 @@ async function deletarPostCronograma(postId,infId,mes){
   carregarPaginaInfluencers();
 }
 
-// ── Planejador em Lote ──
+// ── Calendário Planejador ──
 
-let BULK_ENTRIES = []; // [{data, tipo, descricao, influencer_ids:[]}]
-let BULK_INF_LIST = [];
+let CAL_MES = '';
+let CAL_DIA_SEL = null;
+let CAL_POSTS = {};
+let CAL_INF_LIST = [];
+
+function tipoColor(tipo){
+  const c={Reels:'#7c3aed',Feed:'#2563eb',Stories:'#ea580c',Carrossel:'#16a34a',Live:'#dc2626'};
+  return c[tipo]||'#6b7280';
+}
 
 async function abrirBulkPlanner(){
   const mesEl=document.getElementById('inf-mes-sel');
-  const mes=mesEl?mesEl.value:new Date().toISOString().slice(0,7);
-  const mn=['Janeiro','Fevereiro','Marco','Abril','Maio','Junho','Julho','Agosto','Setembro','Outubro','Novembro','Dezembro'];
-  const[y,m]=mes.split('-').map(Number);
-  document.getElementById('bulk-mes-label').textContent=`${mn[m-1]} ${y} — adicione os posts e selecione quem vai postar cada um`;
-  document.getElementById('bulk-data').value='';
-  document.getElementById('bulk-desc').value='';
-  document.getElementById('bulk-tipo').value='Reels';
-  BULK_ENTRIES=[];
-  renderBulkLista();
-
-  // Carrega influencers ativas
+  CAL_MES=mesEl?mesEl.value:new Date().toISOString().slice(0,7);
+  CAL_DIA_SEL=null;
+  document.getElementById('cal-right-panel').innerHTML='<div style="font-size:13px;color:#9ca3af;padding-top:40px;text-align:center;"><svg width="32" height="32" fill="none" stroke="#d1d5db" stroke-width="1.5" viewBox="0 0 24 24" style="display:block;margin:0 auto 10px;"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>Clique em um dia</div>';
   const{data}=await sb.from('influenciadoras').select('id,nome').eq('status','ativa').order('nome');
-  BULK_INF_LIST=data||[];
-  const checks=document.getElementById('bulk-inf-checks');
-  checks.innerHTML=BULK_INF_LIST.map(inf=>`
-    <label style="display:flex;align-items:center;gap:5px;background:#fff;border:1px solid #e5e7eb;border-radius:6px;padding:5px 10px;cursor:pointer;font-size:12px;font-weight:500;color:#374151;user-select:none;">
-      <input type="checkbox" class="bulk-inf-chk" value="${inf.id}" style="cursor:pointer;"> ${inf.nome}
-    </label>`).join('');
-
+  CAL_INF_LIST=data||[];
+  updateCalTitulo();
   document.getElementById('modal-bulk-plan').style.display='flex';
+  await carregarCalendario();
 }
 
 function fecharBulkPlanner(){
   document.getElementById('modal-bulk-plan').style.display='none';
 }
 
-function bulkToggleTodas(){
-  const chks=document.querySelectorAll('.bulk-inf-chk');
-  const todasMarcadas=[...chks].every(c=>c.checked);
-  chks.forEach(c=>c.checked=!todasMarcadas);
-  document.getElementById('bulk-btn-todas').textContent=todasMarcadas?'Selecionar todas':'Desmarcar todas';
+function updateCalTitulo(){
+  const mn=['Janeiro','Fevereiro','Março','Abril','Maio','Junho','Julho','Agosto','Setembro','Outubro','Novembro','Dezembro'];
+  const[y,m]=CAL_MES.split('-').map(Number);
+  document.getElementById('cal-mes-titulo').textContent=`${mn[m-1]} ${y}`;
 }
 
-function adicionarAoBulk(){
-  const data=document.getElementById('bulk-data').value;
-  const tipo=document.getElementById('bulk-tipo').value;
-  const desc=document.getElementById('bulk-desc').value.trim();
-  const selecionadas=[...document.querySelectorAll('.bulk-inf-chk:checked')].map(c=>c.value);
-  if(!data){toast('Informe a data','erro');return;}
-  if(!selecionadas.length){toast('Selecione ao menos uma influencer','erro');return;}
-  BULK_ENTRIES.push({data,tipo,descricao:desc,influencer_ids:selecionadas});
-  document.getElementById('bulk-data').value='';
-  document.getElementById('bulk-desc').value='';
-  // Mantém tipo e influencers selecionados para facilitar adicionar várias datas seguidas
-  renderBulkLista();
-  toast('Adicionado!','sucesso');
+async function navMesCalendario(delta){
+  const[y,m]=CAL_MES.split('-').map(Number);
+  const d=new Date(y,m-1+delta,1);
+  CAL_MES=`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}`;
+  CAL_DIA_SEL=null;
+  document.getElementById('cal-right-panel').innerHTML='<div style="font-size:13px;color:#9ca3af;padding-top:40px;text-align:center;">Clique em um dia</div>';
+  updateCalTitulo();
+  await carregarCalendario();
 }
 
-function renderBulkLista(){
-  const lista=document.getElementById('bulk-lista');
-  const count=document.getElementById('bulk-count');
-  const btnSalvar=document.getElementById('bulk-btn-salvar');
-  const totalEntradas=BULK_ENTRIES.reduce((s,e)=>s+e.influencer_ids.length,0);
-  count.textContent=BULK_ENTRIES.length;
-  document.getElementById('bulk-entries-count').textContent=totalEntradas>0?`${totalEntradas} entradas no total`:'';
-  btnSalvar.disabled=!BULK_ENTRIES.length;
-  btnSalvar.style.opacity=BULK_ENTRIES.length?'1':'0.5';
-  if(!BULK_ENTRIES.length){lista.innerHTML='<div class="empty" style="padding:16px;">Nenhum post adicionado ainda</div>';return;}
-  lista.innerHTML=BULK_ENTRIES.map((e,idx)=>{
-    const nomes=e.influencer_ids.map(id=>{const inf=BULK_INF_LIST.find(i=>i.id===id);return inf?inf.nome:'?';});
-    const dateFmt=new Date(e.data+'T00:00:00').toLocaleDateString('pt-BR',{weekday:'short',day:'numeric',month:'short'});
-    return`<div style="display:flex;align-items:center;justify-content:space-between;padding:10px 0;border-bottom:1px solid #f3f4f6;gap:10px;">
-      <div style="flex:1;">
-        <div style="font-size:13px;font-weight:600;color:#111827;">${dateFmt} — <span style="background:#e0e7ff;color:#4338ca;border-radius:4px;padding:1px 6px;font-size:11px;">${e.tipo}</span></div>
-        ${e.descricao?`<div style="font-size:12px;color:#6b7280;margin-top:2px;">${e.descricao}</div>`:''}
-        <div style="font-size:11px;color:#6b7280;margin-top:4px;">
-          ${nomes.map(n=>`<span style="background:#f3f4f6;border-radius:4px;padding:1px 6px;margin-right:3px;">${n}</span>`).join('')}
-        </div>
-      </div>
-      <button onclick="removerDoBulk(${idx})" style="background:none;border:none;cursor:pointer;color:#ef4444;font-size:16px;padding:4px 6px;flex-shrink:0;">×</button>
-    </div>`;
-  }).join('');
-}
-
-function removerDoBulk(idx){
-  BULK_ENTRIES.splice(idx,1);
-  renderBulkLista();
-}
-
-async function salvarBulkCronograma(){
-  if(!BULK_ENTRIES.length)return;
-  const btn=document.getElementById('bulk-btn-salvar');
-  btn.disabled=true;btn.textContent='Salvando...';
-  // Monta todas as linhas a inserir
-  const linhas=[];
-  BULK_ENTRIES.forEach(e=>{
-    e.influencer_ids.forEach(infId=>{
-      linhas.push({influencer_id:infId,data:e.data,tipo_post:e.tipo,descricao:e.descricao||null,mes_ref:e.data.slice(0,7)});
-    });
+async function carregarCalendario(){
+  const{data:posts}=await sb.from('posts_cronograma')
+    .select('id,data,tipo_post,descricao,influencer_id,influenciadoras(nome)')
+    .eq('mes_ref',CAL_MES);
+  CAL_POSTS={};
+  (posts||[]).forEach(p=>{
+    if(!CAL_POSTS[p.data])CAL_POSTS[p.data]=[];
+    CAL_POSTS[p.data].push(p);
   });
+  renderCalendario();
+}
+
+function renderCalendario(){
+  const[y,m]=CAL_MES.split('-').map(Number);
+  const firstDay=new Date(y,m-1,1).getDay();
+  const daysInMonth=new Date(y,m,0).getDate();
+  const today=new Date().toISOString().slice(0,10);
+  let html='';
+  for(let i=0;i<firstDay;i++) html+='<div></div>';
+  for(let d=1;d<=daysInMonth;d++){
+    const dateStr=`${CAL_MES}-${String(d).padStart(2,'0')}`;
+    const posts=CAL_POSTS[dateStr]||[];
+    const isSel=dateStr===CAL_DIA_SEL;
+    const isToday=dateStr===today;
+    html+=`<div onclick="selecionarDiaCalendario('${dateStr}')"
+      style="min-height:66px;border:2px solid ${isSel?'#6366f1':'#e5e7eb'};border-radius:7px;padding:5px;cursor:pointer;background:${isSel?'#eef2ff':'#fff'};transition:border-color .12s;">
+      <div style="font-size:11px;font-weight:${isToday?'800':'600'};color:${isToday?'#6366f1':'#374151'};margin-bottom:3px;">${d}${isToday?'<span style="color:#6366f1;font-size:7px;vertical-align:super;">&#9679;</span>':''}</div>
+      ${posts.slice(0,3).map(p=>`<div style="font-size:9px;background:${tipoColor(p.tipo_post)};color:#fff;border-radius:3px;padding:1px 3px;margin-bottom:1px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;" title="${(p.influenciadoras?.nome||'')}">${p.tipo_post}</div>`).join('')}
+      ${posts.length>3?`<div style="font-size:9px;color:#9ca3af;">+${posts.length-3}</div>`:''}
+    </div>`;
+  }
+  document.getElementById('cal-grid').innerHTML=html;
+}
+
+function selecionarDiaCalendario(dateStr){
+  CAL_DIA_SEL=dateStr;
+  renderCalendario();
+  renderPainelDia(dateStr);
+}
+
+function renderPainelDia(dateStr){
+  const posts=CAL_POSTS[dateStr]||[];
+  const dateFmt=new Date(dateStr+'T00:00:00').toLocaleDateString('pt-BR',{weekday:'long',day:'numeric',month:'long'});
+  const titulo=dateFmt.charAt(0).toUpperCase()+dateFmt.slice(1);
+  document.getElementById('cal-right-panel').innerHTML=`
+    <div style="font-size:10px;color:#9ca3af;text-transform:uppercase;font-weight:700;letter-spacing:.06em;margin-bottom:4px;">Dia selecionado</div>
+    <div style="font-size:13px;font-weight:700;color:#111827;margin-bottom:12px;">${titulo}</div>
+    ${posts.length?posts.map(p=>`<div style="display:flex;justify-content:space-between;align-items:flex-start;padding:6px 8px;background:#f9fafb;border-radius:7px;margin-bottom:5px;gap:6px;">
+      <div style="flex:1;min-width:0;"><span style="background:${tipoColor(p.tipo_post)};color:#fff;border-radius:3px;padding:1px 5px;font-size:10px;">${p.tipo_post}</span>
+      ${p.descricao?`<div style="font-size:10px;color:#6b7280;margin-top:3px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${p.descricao}</div>`:''}
+      <div style="font-size:10px;color:#9ca3af;margin-top:2px;">${p.influenciadoras?.nome||''}</div></div>
+      <button onclick="deletarPostCronogramaCalendario('${p.id}')" style="background:none;border:none;cursor:pointer;color:#ef4444;font-size:16px;padding:0;flex-shrink:0;line-height:1;">×</button>
+    </div>`).join(''):'<div style="font-size:11px;color:#9ca3af;margin-bottom:12px;">Nenhum post ainda</div>'}
+    <div style="border-top:1px solid #f1f5f9;margin-top:10px;padding-top:12px;">
+      <div style="font-size:11px;font-weight:700;color:#374151;margin-bottom:8px;">Adicionar post</div>
+      <select id="cal-tipo" style="width:100%;margin-bottom:7px;font-size:12px;padding:6px 8px;border:1px solid #e5e7eb;border-radius:6px;">
+        <option value="Reels">Reels</option><option value="Feed">Feed</option><option value="Stories">Stories</option><option value="Carrossel">Carrossel</option><option value="Live">Live</option>
+      </select>
+      <input type="text" id="cal-desc" placeholder="Descri&ccedil;&atilde;o (opcional)" style="width:100%;margin-bottom:10px;font-size:12px;padding:6px 8px;border:1px solid #e5e7eb;border-radius:6px;font-family:inherit;box-sizing:border-box;">
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:6px;">
+        <div style="font-size:11px;font-weight:600;color:#374151;">Influencers</div>
+        <button onclick="bulkToggleTodasCal()" id="cal-btn-todas" style="font-size:10px;color:#6366f1;background:none;border:none;cursor:pointer;font-weight:600;">Selecionar todas</button>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:3px;max-height:150px;overflow-y:auto;margin-bottom:10px;padding:8px;background:#f9fafb;border-radius:6px;border:1px solid #e5e7eb;">
+        ${CAL_INF_LIST.map(inf=>`<label style="display:flex;align-items:center;gap:5px;font-size:12px;cursor:pointer;padding:2px 0;user-select:none;"><input type="checkbox" class="cal-inf-chk" value="${inf.id}"> ${inf.nome}</label>`).join('')}
+      </div>
+      <button class="btn bp" onclick="adicionarPostDia('${dateStr}')" style="width:100%;font-size:12px;">+ Adicionar</button>
+    </div>
+  `;
+}
+
+function bulkToggleTodasCal(){
+  const chks=document.querySelectorAll('.cal-inf-chk');
+  const todas=[...chks].every(c=>c.checked);
+  chks.forEach(c=>c.checked=!todas);
+  const btn=document.getElementById('cal-btn-todas');
+  if(btn)btn.textContent=todas?'Selecionar todas':'Desmarcar todas';
+}
+
+async function adicionarPostDia(dateStr){
+  const tipo=document.getElementById('cal-tipo')?.value;
+  const desc=document.getElementById('cal-desc')?.value.trim();
+  const sel=[...document.querySelectorAll('.cal-inf-chk:checked')].map(c=>c.value);
+  if(!sel.length){toast('Selecione ao menos uma influencer','erro');return;}
+  const mes=dateStr.slice(0,7);
+  const linhas=sel.map(infId=>({influencer_id:infId,data:dateStr,tipo_post:tipo,descricao:desc||null,mes_ref:mes}));
   const{error}=await sb.from('posts_cronograma').insert(linhas);
-  if(error){toast('Erro ao salvar: '+error.message,'erro');btn.disabled=false;btn.textContent='Salvar cronograma';return;}
-  toast(`${linhas.length} posts salvos no cronograma!`,'sucesso');
-  fecharBulkPlanner();
-  carregarPaginaInfluencers();
+  if(error){toast('Erro ao salvar','erro');return;}
+  toast(`${linhas.length} post${linhas.length>1?'s':''} adicionado${linhas.length>1?'s':''}!`,'sucesso');
+  await carregarCalendario();
+  renderPainelDia(dateStr);
+}
+
+async function deletarPostCronogramaCalendario(postId){
+  if(!confirm('Remover este post?'))return;
+  const{error}=await sb.from('posts_cronograma').delete().eq('id',postId);
+  if(error){toast('Erro ao remover','erro');return;}
+  toast('Removido!','sucesso');
+  await carregarCalendario();
+  if(CAL_DIA_SEL)renderPainelDia(CAL_DIA_SEL);
 }
 
 // ── Portal da Influencer ──
