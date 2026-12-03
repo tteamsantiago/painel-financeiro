@@ -1177,10 +1177,14 @@ body[data-readonly] [data-write],body[data-readonly] .btn-marcar{display:none!im
       <p style="font-size:12px;color:#6b7280;margin-bottom:20px;" id="modal-cron-mes"></p>
       <div style="background:#f9fafb;border:1px solid #e5e7eb;border-radius:10px;padding:16px;margin-bottom:20px;">
         <div style="font-size:11px;font-weight:700;color:#6b7280;text-transform:uppercase;letter-spacing:.08em;margin-bottom:12px;">Adicionar Post ao Cronograma</div>
-        <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:10px;">
+        <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;margin-bottom:10px;">
           <div>
             <label style="font-size:12px;font-weight:600;color:#374151;display:block;margin-bottom:4px;">Data</label>
             <input type="date" id="cron-data" style="width:100%;">
+          </div>
+          <div>
+            <label style="font-size:12px;font-weight:600;color:#374151;display:block;margin-bottom:4px;">Hor&aacute;rio</label>
+            <input type="time" id="cron-horario" style="width:100%;">
           </div>
           <div>
             <label style="font-size:12px;font-weight:600;color:#374151;display:block;margin-bottom:4px;">Tipo</label>
@@ -8729,7 +8733,7 @@ function fecharModalCronograma(){
 }
 
 async function carregarPostsCronogramaModal(infId,mes){
-  const{data:posts}=await sb.from('posts_cronograma').select('id,data,tipo_post,descricao').eq('influencer_id',infId).eq('mes_ref',mes).order('data');
+  const{data:posts}=await sb.from('posts_cronograma').select('id,data,tipo_post,descricao,horario').eq('influencer_id',infId).eq('mes_ref',mes).order('data').order('horario',{nullsFirst:false});
   const lista=document.getElementById('cron-posts-lista');
   if(!posts||!posts.length){lista.innerHTML='<div class="empty">Nenhum post agendado para este mes</div>';return;}
   const postIds=posts.map(p=>p.id);
@@ -8738,10 +8742,11 @@ async function carregarPostsCronogramaModal(infId,mes){
   lista.innerHTML=posts.map(p=>{
     const reg=registros.find(r=>r.post_id===p.id);
     const dateFmt=new Date(p.data+'T00:00:00').toLocaleDateString('pt-BR');
+    const horFmt=p.horario?p.horario.slice(0,5):'';
     const statusBadge=reg?(reg.postado?'<span style="color:#059669;font-weight:600;font-size:11px;">Postado</span>':reg.justificativa?`<span style="color:#d97706;font-size:11px;" title="${reg.justificativa.replace(/"/g,'')}">[Justificado]</span>`:'<span style="color:#9ca3af;font-size:11px;">Pendente</span>'):'<span style="color:#9ca3af;font-size:11px;">Pendente</span>';
     return`<div style="display:flex;align-items:center;justify-content:space-between;padding:10px 0;border-bottom:1px solid #f3f4f6;gap:10px;">
       <div style="flex:1;">
-        <div style="font-size:13px;font-weight:600;color:#111827;">${dateFmt} &mdash; <span style="background:#e0e7ff;color:#4338ca;border-radius:4px;padding:1px 6px;font-size:11px;">${p.tipo_post}</span></div>
+        <div style="font-size:13px;font-weight:600;color:#111827;">${dateFmt}${horFmt?` &mdash; <span style="color:#6366f1;font-size:12px;">${horFmt}</span>`:''} &mdash; <span style="background:#e0e7ff;color:#4338ca;border-radius:4px;padding:1px 6px;font-size:11px;">${p.tipo_post}</span></div>
         ${p.descricao?`<div style="font-size:12px;color:#6b7280;margin-top:3px;">${p.descricao}</div>`:''}
         ${reg&&!reg.postado&&reg.justificativa?`<div style="font-size:11px;color:#92400e;background:#fffbeb;border-radius:4px;padding:3px 8px;margin-top:4px;border:1px solid #fde68a;">${reg.justificativa}</div>`:''}
       </div>
@@ -8755,13 +8760,15 @@ async function salvarPostCronograma(){
   const data=document.getElementById('cron-data').value;
   const tipo=document.getElementById('cron-tipo').value;
   const desc=document.getElementById('cron-desc').value.trim();
+  const horario=document.getElementById('cron-horario')?.value||null;
   if(!data){toast('Informe a data','erro');return;}
   const mes=data.slice(0,7);
-  const{error}=await sb.from('posts_cronograma').insert({influencer_id:infId,data,tipo_post:tipo,descricao:desc,mes_ref:mes});
+  const{error}=await sb.from('posts_cronograma').insert({influencer_id:infId,data,tipo_post:tipo,descricao:desc||null,horario:horario||null,mes_ref:mes});
   if(error){toast('Erro ao salvar','erro');return;}
   toast('Post adicionado!','sucesso');
   document.getElementById('cron-data').value='';
   document.getElementById('cron-desc').value='';
+  document.getElementById('cron-horario').value='';
   await carregarPostsCronogramaModal(infId,mes);
   carregarPaginaInfluencers();
 }
@@ -8821,7 +8828,7 @@ async function navMesCalendario(delta){
 
 async function carregarCalendario(){
   const{data:posts}=await sb.from('posts_cronograma')
-    .select('id,data,tipo_post,descricao,influencer_id,influenciadoras(nome)')
+    .select('id,data,tipo_post,descricao,horario,influencer_id,influenciadoras(nome)')
     .eq('mes_ref',CAL_MES);
   CAL_POSTS={};
   (posts||[]).forEach(p=>{
@@ -8867,16 +8874,19 @@ function renderPainelDia(dateStr){
     <div style="font-size:10px;color:#9ca3af;text-transform:uppercase;font-weight:700;letter-spacing:.06em;margin-bottom:4px;">Dia selecionado</div>
     <div style="font-size:13px;font-weight:700;color:#111827;margin-bottom:12px;">${titulo}</div>
     ${posts.length?posts.map(p=>`<div style="display:flex;justify-content:space-between;align-items:flex-start;padding:6px 8px;background:#f9fafb;border-radius:7px;margin-bottom:5px;gap:6px;">
-      <div style="flex:1;min-width:0;"><span style="background:${tipoColor(p.tipo_post)};color:#fff;border-radius:3px;padding:1px 5px;font-size:10px;">${p.tipo_post}</span>
+      <div style="flex:1;min-width:0;"><span style="background:${tipoColor(p.tipo_post)};color:#fff;border-radius:3px;padding:1px 5px;font-size:10px;">${p.tipo_post}</span>${p.horario?`<span style="font-size:10px;color:#6366f1;font-weight:600;margin-left:5px;">${p.horario.slice(0,5)}</span>`:''}
       ${p.descricao?`<div style="font-size:10px;color:#6b7280;margin-top:3px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${p.descricao}</div>`:''}
       <div style="font-size:10px;color:#9ca3af;margin-top:2px;">${p.influenciadoras?.nome||''}</div></div>
       <button onclick="deletarPostCronogramaCalendario('${p.id}')" style="background:none;border:none;cursor:pointer;color:#ef4444;font-size:16px;padding:0;flex-shrink:0;line-height:1;">×</button>
     </div>`).join(''):'<div style="font-size:11px;color:#9ca3af;margin-bottom:12px;">Nenhum post ainda</div>'}
     <div style="border-top:1px solid #f1f5f9;margin-top:10px;padding-top:12px;">
       <div style="font-size:11px;font-weight:700;color:#374151;margin-bottom:8px;">Adicionar post</div>
-      <select id="cal-tipo" style="width:100%;margin-bottom:7px;font-size:12px;padding:6px 8px;border:1px solid #e5e7eb;border-radius:6px;">
-        <option value="Reels">Reels</option><option value="Feed">Feed</option><option value="Stories">Stories</option><option value="Carrossel">Carrossel</option><option value="Live">Live</option>
-      </select>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:7px;margin-bottom:7px;">
+        <select id="cal-tipo" style="width:100%;font-size:12px;padding:6px 8px;border:1px solid #e5e7eb;border-radius:6px;">
+          <option value="Reels">Reels</option><option value="Feed">Feed</option><option value="Stories">Stories</option><option value="Carrossel">Carrossel</option><option value="Live">Live</option>
+        </select>
+        <div><label style="font-size:10px;color:#9ca3af;display:block;margin-bottom:2px;">Hor&aacute;rio</label><input type="time" id="cal-horario" style="width:100%;font-size:12px;padding:5px 8px;border:1px solid #e5e7eb;border-radius:6px;box-sizing:border-box;"></div>
+      </div>
       <input type="text" id="cal-desc" placeholder="Descri&ccedil;&atilde;o (opcional)" style="width:100%;margin-bottom:10px;font-size:12px;padding:6px 8px;border:1px solid #e5e7eb;border-radius:6px;font-family:inherit;box-sizing:border-box;">
       <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:6px;">
         <div style="font-size:11px;font-weight:600;color:#374151;">Influencers</div>
@@ -8901,10 +8911,11 @@ function bulkToggleTodasCal(){
 async function adicionarPostDia(dateStr){
   const tipo=document.getElementById('cal-tipo')?.value;
   const desc=document.getElementById('cal-desc')?.value.trim();
+  const horario=document.getElementById('cal-horario')?.value||null;
   const sel=[...document.querySelectorAll('.cal-inf-chk:checked')].map(c=>c.value);
   if(!sel.length){toast('Selecione ao menos uma influencer','erro');return;}
   const mes=dateStr.slice(0,7);
-  const linhas=sel.map(infId=>({influencer_id:infId,data:dateStr,tipo_post:tipo,descricao:desc||null,mes_ref:mes}));
+  const linhas=sel.map(infId=>({influencer_id:infId,data:dateStr,tipo_post:tipo,descricao:desc||null,horario:horario||null,mes_ref:mes}));
   const{error}=await sb.from('posts_cronograma').insert(linhas);
   if(error){toast('Erro ao salvar','erro');return;}
   toast(`${linhas.length} post${linhas.length>1?'s':''} adicionado${linhas.length>1?'s':''}!`,'sucesso');
@@ -8941,7 +8952,7 @@ async function renderPortalInfluencer(){
   const mesIni=`${mes}-01`;
   const mesProx=m===12?`${y+1}-01-01`:`${y}-${String(m+1).padStart(2,'0')}-01`;
   const[rPosts,rPag,rVen]=await Promise.all([
-    sb.from('posts_cronograma').select('id,data,tipo_post,descricao').eq('influencer_id',USUARIO_INF_ID).eq('mes_ref',mes).order('data'),
+    sb.from('posts_cronograma').select('id,data,tipo_post,descricao,horario').eq('influencer_id',USUARIO_INF_ID).eq('mes_ref',mes).order('data').order('horario',{nullsFirst:false}),
     sb.from('pagamentos').select('id,venda_id,valor').eq('status','recebido').gte('data_prevista',mesIni).lt('data_prevista',mesProx),
     sb.from('vendas').select('id,influencer_id'),
   ]);
@@ -8987,7 +8998,7 @@ async function renderPortalInfluencer(){
     return`<div style="background:#fff;border:1px solid #e5e7eb;border-radius:12px;padding:16px;margin-bottom:12px;">
       <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:16px;flex-wrap:wrap;">
         <div style="flex:1;min-width:200px;">
-          <div style="font-size:11px;color:#9ca3af;font-weight:600;text-transform:uppercase;letter-spacing:.06em;margin-bottom:6px;">${dateStrFmt}</div>
+          <div style="font-size:11px;color:#9ca3af;font-weight:600;text-transform:uppercase;letter-spacing:.06em;margin-bottom:6px;">${dateStrFmt}${p.horario?`<span style="color:#6366f1;margin-left:8px;font-size:12px;text-transform:none;">&#8226; ${p.horario.slice(0,5)}</span>`:''}</div>
           <span style="background:#e0e7ff;color:#4338ca;border-radius:4px;padding:2px 8px;font-size:12px;font-weight:600;">${p.tipo_post}</span>
           ${p.descricao?`<div style="font-size:13px;color:#374151;margin-top:8px;">${p.descricao}</div>`:''}
         </div>
