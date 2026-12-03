@@ -1048,8 +1048,12 @@ body[data-readonly] [data-write],body[data-readonly] .btn-marcar{display:none!im
   <div id="inf-admin-view">
     <div class="ph">
       <div><h2>Influencers</h2><p>Gerencie cronogramas de posts e acompanhe comissões</p></div>
-      <div style="display:flex;gap:8px;align-items:center;">
+      <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
         <select id="inf-mes-sel" onchange="carregarPaginaInfluencers()" style="font-size:13px;padding:6px 10px;border:1px solid #d1d5db;border-radius:8px;background:#fff;color:#374151;cursor:pointer;"></select>
+        <button class="btn" onclick="abrirModalCadastroInf()" style="display:flex;align-items:center;gap:6px;">
+          <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+          Nova Influencer
+        </button>
         <button class="btn bp" onclick="abrirBulkPlanner()" style="display:flex;align-items:center;gap:6px;">
           <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
           Planejar M&ecirc;s
@@ -1199,6 +1203,47 @@ body[data-readonly] [data-write],body[data-readonly] .btn-marcar{display:none!im
       </div>
       <div style="font-size:11px;font-weight:700;color:#6b7280;text-transform:uppercase;letter-spacing:.08em;margin-bottom:12px;">Posts Agendados</div>
       <div id="cron-posts-lista"><div class="empty">Nenhum post agendado</div></div>
+    </div>
+  </div>
+
+  <!-- Modal: Cadastro / Edição de Influencer -->
+  <div id="modal-inf-cadastro" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:1001;align-items:center;justify-content:center;">
+    <div style="background:#fff;border-radius:16px;padding:28px;width:500px;max-width:95vw;position:relative;">
+      <button onclick="fecharModalCadastroInf()" style="position:absolute;top:14px;right:16px;border:none;background:none;cursor:pointer;font-size:22px;color:#9ca3af;line-height:1;">×</button>
+      <h3 id="cadastro-inf-titulo" style="font-size:16px;font-weight:700;margin-bottom:20px;">Nova Influencer</h3>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:14px;">
+        <div style="grid-column:1/-1;">
+          <label style="font-size:12px;font-weight:600;color:#374151;display:block;margin-bottom:4px;">Nome completo *</label>
+          <input type="text" id="cad-inf-nome" placeholder="Ex: Ana Paula Silva" style="width:100%;font-size:13px;padding:8px 10px;border:1px solid #d1d5db;border-radius:8px;font-family:inherit;box-sizing:border-box;">
+        </div>
+        <div>
+          <label style="font-size:12px;font-weight:600;color:#374151;display:block;margin-bottom:4px;">E-mail de acesso *</label>
+          <input type="email" id="cad-inf-email" placeholder="email@exemplo.com" style="width:100%;font-size:13px;padding:8px 10px;border:1px solid #d1d5db;border-radius:8px;font-family:inherit;box-sizing:border-box;">
+          <div style="font-size:10px;color:#9ca3af;margin-top:3px;">Usada para fazer login no portal</div>
+        </div>
+        <div>
+          <label style="font-size:12px;font-weight:600;color:#374151;display:block;margin-bottom:4px;">Instagram</label>
+          <input type="text" id="cad-inf-instagram" placeholder="@handle" style="width:100%;font-size:13px;padding:8px 10px;border:1px solid #d1d5db;border-radius:8px;font-family:inherit;box-sizing:border-box;">
+        </div>
+        <div>
+          <label style="font-size:12px;font-weight:600;color:#374151;display:block;margin-bottom:4px;">Comiss&atilde;o (%)</label>
+          <input type="number" id="cad-inf-pct" placeholder="Ex: 5" min="0" max="100" step="0.1" style="width:100%;font-size:13px;padding:8px 10px;border:1px solid #d1d5db;border-radius:8px;font-family:inherit;box-sizing:border-box;">
+          <div style="font-size:10px;color:#9ca3af;margin-top:3px;">% sobre vendas atribu&iacute;das a ela</div>
+        </div>
+        <div>
+          <label style="font-size:12px;font-weight:600;color:#374151;display:block;margin-bottom:4px;">Status</label>
+          <select id="cad-inf-status" style="width:100%;font-size:13px;padding:8px 10px;border:1px solid #d1d5db;border-radius:8px;">
+            <option value="ativa">Ativa</option>
+            <option value="inativa">Inativa</option>
+          </select>
+        </div>
+      </div>
+      <div id="cad-inf-erro" style="font-size:12px;color:#dc2626;margin-bottom:10px;display:none;"></div>
+      <div style="display:flex;gap:8px;justify-content:flex-end;border-top:1px solid #f1f5f9;padding-top:16px;">
+        <button class="btn" onclick="fecharModalCadastroInf()">Cancelar</button>
+        <button class="btn bp" onclick="salvarInfluencer()" id="cad-inf-btn-salvar">Salvar</button>
+      </div>
+      <input type="hidden" id="cad-inf-id">
     </div>
   </div>
 
@@ -8501,6 +8546,86 @@ function popularMesSelectInf(){
   });
 }
 
+// ── Cadastro de Influencer ──
+
+let INF_EDIT_DATA = {}; // cache de influencers para edição
+
+async function abrirModalCadastroInf(id=null){
+  const titulo=document.getElementById('cadastro-inf-titulo');
+  const btn=document.getElementById('cad-inf-btn-salvar');
+  const erro=document.getElementById('cad-inf-erro');
+  erro.style.display='none';
+  document.getElementById('cad-inf-id').value=id||'';
+
+  if(id){
+    titulo.textContent='Editar Influencer';
+    btn.textContent='Salvar alterações';
+    // Busca dados se não estiver em cache
+    let inf=INF_EDIT_DATA[id];
+    if(!inf){
+      const{data}=await sb.from('influenciadoras').select('id,nome,email,instagram,percentual,status').eq('id',id).maybeSingle();
+      inf=data;
+    }
+    if(inf){
+      document.getElementById('cad-inf-nome').value=inf.nome||'';
+      document.getElementById('cad-inf-email').value=inf.email||'';
+      document.getElementById('cad-inf-instagram').value=inf.instagram||'';
+      document.getElementById('cad-inf-pct').value=inf.percentual!=null?inf.percentual:'';
+      document.getElementById('cad-inf-status').value=inf.status||'ativa';
+    }
+  } else {
+    titulo.textContent='Nova Influencer';
+    btn.textContent='Salvar';
+    document.getElementById('cad-inf-nome').value='';
+    document.getElementById('cad-inf-email').value='';
+    document.getElementById('cad-inf-instagram').value='';
+    document.getElementById('cad-inf-pct').value='';
+    document.getElementById('cad-inf-status').value='ativa';
+  }
+  document.getElementById('modal-inf-cadastro').style.display='flex';
+}
+
+function fecharModalCadastroInf(){
+  document.getElementById('modal-inf-cadastro').style.display='none';
+}
+
+async function salvarInfluencer(){
+  const id=document.getElementById('cad-inf-id').value;
+  const nome=document.getElementById('cad-inf-nome').value.trim();
+  const email=document.getElementById('cad-inf-email').value.trim().toLowerCase();
+  const instagram=document.getElementById('cad-inf-instagram').value.trim();
+  const pctRaw=document.getElementById('cad-inf-pct').value;
+  const status=document.getElementById('cad-inf-status').value;
+  const erroEl=document.getElementById('cad-inf-erro');
+  erroEl.style.display='none';
+  if(!nome){erroEl.textContent='Nome é obrigatório.';erroEl.style.display='block';return;}
+  if(!email){erroEl.textContent='E-mail é obrigatório.';erroEl.style.display='block';return;}
+
+  const payload={
+    nome,
+    email,
+    instagram:instagram||null,
+    percentual:pctRaw!==''?parseFloat(pctRaw):0,
+    status
+  };
+  const btn=document.getElementById('cad-inf-btn-salvar');
+  btn.disabled=true; btn.textContent='Salvando...';
+
+  let error;
+  if(id){
+    ({error}=await sb.from('influenciadoras').update(payload).eq('id',id));
+    delete INF_EDIT_DATA[id];
+  } else {
+    ({error}=await sb.from('influenciadoras').insert(payload));
+  }
+  btn.disabled=false; btn.textContent=id?'Salvar alterações':'Salvar';
+
+  if(error){erroEl.textContent='Erro: '+error.message;erroEl.style.display='block';return;}
+  toast(id?'Influencer atualizada!':'Influencer cadastrada!','sucesso');
+  fecharModalCadastroInf();
+  carregarPaginaInfluencers();
+}
+
 async function carregarPaginaInfluencers(){
   popularMesSelectInf();
   if(USUARIO_ROLE==='influencer'){
@@ -8522,7 +8647,7 @@ async function carregarPaginaInfluencers(){
   tbody.innerHTML='<tr><td colspan="8" class="empty">Carregando...</td></tr>';
 
   const [rInf,rCron,rReg,rPag,rVen]= await Promise.all([
-    sb.from('influenciadoras').select('id,nome,percentual,status,instagram').eq('status','ativa').order('nome'),
+    sb.from('influenciadoras').select('id,nome,percentual,status,instagram,email').eq('status','ativa').order('nome'),
     sb.from('posts_cronograma').select('id,influencer_id,data,tipo_post,descricao').eq('mes_ref',mes),
     sb.from('posts_registro').select('id,post_id,postado,justificativa'),
     sb.from('pagamentos').select('id,venda_id,valor').eq('status','recebido').gte('data_prevista',mesIni).lt('data_prevista',mesProx),
@@ -8576,7 +8701,10 @@ async function carregarPaginaInfluencers(){
       <td style="text-align:center;">${just?`<span style="color:#d97706;font-weight:600;">${just}</span>`:'—'}</td>
       <td style="text-align:center;"><span style="color:${pctCor};font-weight:700;">${pct!==null?pct+'%':'—'}</span></td>
       <td style="text-align:right;font-weight:600;">${com>0?brl(com):'—'}</td>
-      <td><button class="btn bs" style="padding:3px 8px;font-size:11px;white-space:nowrap;" onclick="abrirModalCronograma('${inf.id}','${inf.nome.replace(/'/g,'')}','${mes}')">Cronograma</button></td>
+      <td style="display:flex;gap:5px;">
+        <button class="btn bs" style="padding:3px 8px;font-size:11px;white-space:nowrap;" onclick="abrirModalCronograma('${inf.id}','${inf.nome.replace(/'/g,'')}','${mes}')">Cronograma</button>
+        <button class="btn" style="padding:3px 8px;font-size:11px;white-space:nowrap;" onclick="abrirModalCadastroInf('${inf.id}')">Editar</button>
+      </td>
     </tr>`;
   }).join('');
 }
