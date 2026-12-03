@@ -401,6 +401,9 @@ body[data-readonly] [data-write],body[data-readonly] .btn-marcar{display:none!im
     <div class="nl" data-page="equipe" onclick="irPara('equipe',this)" id="nav-equipe">
       <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/><line x1="19" y1="8" x2="19" y2="14"/><line x1="22" y1="11" x2="16" y2="11"/></svg>Equipe
     </div>
+    <div class="nl" data-page="influencers" onclick="irPara('influencers',this)" id="nav-influencers">
+      <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>Influencers
+    </div>
     <div class="nl" data-page="configuracoes" onclick="irPara('configuracoes',this)">
       <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>Configurações
     </div>
@@ -1038,6 +1041,117 @@ body[data-readonly] [data-write],body[data-readonly] .btn-marcar{display:none!im
       </table>
     </div>
   </div>
+</div>
+<div class="page" id="page-influencers">
+
+  <!-- ═══ ADMIN VIEW ═══ -->
+  <div id="inf-admin-view">
+    <div class="ph">
+      <div><h2>Influencers</h2><p>Gerencie cronogramas de posts e acompanhe comissões</p></div>
+      <div style="display:flex;gap:8px;align-items:center;">
+        <select id="inf-mes-sel" onchange="carregarPaginaInfluencers()" style="font-size:13px;padding:6px 10px;border:1px solid #d1d5db;border-radius:8px;background:#fff;color:#374151;cursor:pointer;"></select>
+      </div>
+    </div>
+    <div class="kpi-grid">
+      <div class="kpi azul"><div class="kl">Influencers Ativas</div><div class="kv" id="inf-kpi-ativas">—</div></div>
+      <div class="kpi verde"><div class="kl">Posts Realizados</div><div class="kv" id="inf-kpi-ok">—</div><div class="kvar" id="inf-kpi-ok-pct"></div></div>
+      <div class="kpi vermelho"><div class="kl">Posts Pendentes</div><div class="kv" id="inf-kpi-pend">—</div></div>
+      <div class="kpi amarelo"><div class="kl">Comissões do Mês</div><div class="kv" id="inf-kpi-com">—</div></div>
+    </div>
+    <div class="card">
+      <h3>Visão Geral das Influencers</h3>
+      <div class="tw">
+        <table>
+          <thead><tr>
+            <th>Nome</th><th>Instagram</th>
+            <th style="text-align:center;">Agendados</th>
+            <th style="text-align:center;">Feitos</th>
+            <th style="text-align:center;">Justificados</th>
+            <th style="text-align:center;">Conformidade</th>
+            <th style="text-align:right;">Comissão</th>
+            <th></th>
+          </tr></thead>
+          <tbody id="inf-tbody"><tr><td colspan="8" class="empty">Carregando...</td></tr></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══ INFLUENCER PORTAL VIEW ═══ -->
+  <div id="inf-portal-view" style="display:none;">
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:28px;flex-wrap:wrap;gap:12px;">
+      <div>
+        <div style="font-size:11px;font-weight:700;color:#6b7280;letter-spacing:.08em;text-transform:uppercase;margin-bottom:4px;">Portal da Influencer</div>
+        <h2 id="inf-portal-nome" style="font-size:24px;font-weight:800;color:#111827;"></h2>
+      </div>
+      <div style="display:flex;gap:8px;align-items:center;">
+        <select id="inf-portal-mes" onchange="renderPortalInfluencer()" style="font-size:13px;padding:6px 10px;border:1px solid #d1d5db;border-radius:8px;background:#fff;color:#374151;cursor:pointer;"></select>
+        <button onclick="logoutUser()" style="display:flex;align-items:center;gap:6px;padding:8px 14px;border-radius:8px;font-size:13px;font-weight:500;color:#374151;background:#f3f4f6;border:1px solid #d1d5db;cursor:pointer;">
+          <svg width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>Sair
+        </button>
+      </div>
+    </div>
+    <div class="kpi-grid" style="grid-template-columns:repeat(2,1fr);max-width:600px;">
+      <div class="kpi azul"><div class="kl">Comissão do Mês</div><div class="kv" id="inf-portal-comissao">—</div></div>
+      <div class="kpi verde"><div class="kl">Posts Realizados</div><div class="kv" id="inf-portal-ok">—</div><div class="kvar" id="inf-portal-ok-pct"></div></div>
+    </div>
+    <div class="card">
+      <h3 id="inf-portal-mes-titulo">Cronograma do Mês</h3>
+      <div id="inf-portal-schedule-container"><div class="empty">Carregando cronograma...</div></div>
+    </div>
+  </div>
+
+  <!-- Modal: Gerenciar Cronograma -->
+  <div id="modal-inf-cron" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:1000;align-items:center;justify-content:center;">
+    <div style="background:#fff;border-radius:16px;padding:28px;width:620px;max-width:95vw;max-height:85vh;overflow-y:auto;position:relative;">
+      <button onclick="fecharModalCronograma()" style="position:absolute;top:16px;right:16px;border:none;background:none;cursor:pointer;font-size:22px;color:#9ca3af;line-height:1;">×</button>
+      <h3 style="font-size:16px;font-weight:700;margin-bottom:4px;" id="modal-cron-titulo">Cronograma</h3>
+      <p style="font-size:12px;color:#6b7280;margin-bottom:20px;" id="modal-cron-mes"></p>
+      <div style="background:#f9fafb;border:1px solid #e5e7eb;border-radius:10px;padding:16px;margin-bottom:20px;">
+        <div style="font-size:11px;font-weight:700;color:#6b7280;text-transform:uppercase;letter-spacing:.08em;margin-bottom:12px;">Adicionar Post ao Cronograma</div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:10px;">
+          <div>
+            <label style="font-size:12px;font-weight:600;color:#374151;display:block;margin-bottom:4px;">Data</label>
+            <input type="date" id="cron-data" style="width:100%;">
+          </div>
+          <div>
+            <label style="font-size:12px;font-weight:600;color:#374151;display:block;margin-bottom:4px;">Tipo</label>
+            <select id="cron-tipo" style="width:100%;">
+              <option value="Reels">Reels</option>
+              <option value="Feed">Feed</option>
+              <option value="Stories">Stories</option>
+              <option value="Carrossel">Carrossel</option>
+              <option value="Live">Live</option>
+            </select>
+          </div>
+        </div>
+        <div style="margin-bottom:10px;">
+          <label style="font-size:12px;font-weight:600;color:#374151;display:block;margin-bottom:4px;">Descricao do Post</label>
+          <input type="text" id="cron-desc" placeholder="Ex: Post sobre protocolo de treino, antes e depois..." style="width:100%;">
+        </div>
+        <input type="hidden" id="cron-inf-id">
+        <input type="hidden" id="cron-mes-ref">
+        <button class="btn bp" onclick="salvarPostCronograma()" style="width:100%;">+ Adicionar ao Cronograma</button>
+      </div>
+      <div style="font-size:11px;font-weight:700;color:#6b7280;text-transform:uppercase;letter-spacing:.08em;margin-bottom:12px;">Posts Agendados</div>
+      <div id="cron-posts-lista"><div class="empty">Nenhum post agendado</div></div>
+    </div>
+  </div>
+
+  <!-- Modal: Justificativa -->
+  <div id="modal-inf-just" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:1001;align-items:center;justify-content:center;">
+    <div style="background:#fff;border-radius:16px;padding:28px;width:460px;max-width:95vw;">
+      <h3 style="font-size:15px;font-weight:700;margin-bottom:8px;">Por que nao foi possivel postar?</h3>
+      <p style="font-size:12px;color:#6b7280;margin-bottom:16px;" id="just-post-desc"></p>
+      <textarea id="just-texto" placeholder="Ex: Estava viajando sem acesso ao celular, o conteudo sera postado na proxima semana..." style="width:100%;height:100px;margin-bottom:12px;resize:vertical;font-family:inherit;border:1px solid #e5e7eb;border-radius:8px;padding:8px 12px;font-size:13px;"></textarea>
+      <div style="display:flex;gap:8px;justify-content:flex-end;">
+        <button class="btn" onclick="fecharModalJust()">Cancelar</button>
+        <button class="btn bp" onclick="confirmarJustificativa()">Salvar Justificativa</button>
+      </div>
+      <input type="hidden" id="just-post-id">
+    </div>
+  </div>
+
 </div>
 <div class="page" id="page-instagram">
   <div class="ph">
@@ -2355,6 +2469,7 @@ function irPara(p,el){
   if(p==='relatorio') carregarRelatorioPage();
   if(p==='metas') carregarMetasPage();
   if(p==='fechamento'){ carregarFechamento(); carregarFechamentoNotionFin(); }
+  if(p==='influencers') carregarPaginaInfluencers();
 }
 
 // ══════════════════════════════════════════════
@@ -4997,6 +5112,9 @@ let USUARIO_ROLE = 'admin';
 let USUARIO_EMAIL = '';
 let USUARIO_PODE_EDITAR = true;
 let USUARIO_PAGINAS = null;
+let USUARIO_INF_ID = null;
+let USUARIO_INF_NOME = '';
+let USUARIO_INF_PCT = 0;
 let COLABS = [];
 const SUPABASE_FN = 'https://fhuromvcoujzmikxxjnv.supabase.co/functions/v1';
 
@@ -5014,6 +5132,7 @@ const PERM_MAPA = {
   relatorio:        ['admin','financeiro','crm'],
   metas:            ['admin','financeiro'],
   fechamento:       ['admin','financeiro'],
+  influencers:      ['admin'],
 };
 
 const TODAS_PAGINAS = [
@@ -5030,6 +5149,7 @@ const TODAS_PAGINAS = [
   {key:'relatorio',       label:'Relatório Diário'},
   {key:'metas',           label:'Metas Comerciais'},
   {key:'fechamento',      label:'Fechamento Mensal'},
+  {key:'influencers',    label:'Influencers'},
 ];
 
 function paginasParaRole(role){
@@ -5040,10 +5160,36 @@ async function carregarRoleUsuario(){
   const {data:{session}}=await sb.auth.getSession();
   if(!session) return;
   USUARIO_EMAIL=session.user.email;
+  // Check colaboradores first
   const {data}=await sb.from('colaboradores').select('role,nome,paginas_permitidas,apenas_visualizar').eq('email',USUARIO_EMAIL).maybeSingle();
-  USUARIO_ROLE=data?.role||'admin';
-  USUARIO_PAGINAS=data?.paginas_permitidas||null;
-  USUARIO_PODE_EDITAR=!(data?.apenas_visualizar||false);
+  if(data){
+    USUARIO_ROLE=data.role||'admin';
+    USUARIO_PAGINAS=data.paginas_permitidas||null;
+    USUARIO_PODE_EDITAR=!(data.apenas_visualizar||false);
+    aplicarPermissoes();
+    aplicarModoEdicao();
+    return;
+  }
+  // Check if influencer
+  const {data:infData}=await sb.from('influenciadoras').select('id,nome,percentual').eq('email',USUARIO_EMAIL).eq('status','ativa').maybeSingle();
+  if(infData){
+    USUARIO_ROLE='influencer';
+    USUARIO_INF_ID=infData.id;
+    USUARIO_INF_NOME=infData.nome;
+    USUARIO_INF_PCT=infData.percentual||0;
+    // Hide sidebar, go straight to portal
+    const aside=document.querySelector('aside');
+    if(aside) aside.style.display='none';
+    document.querySelectorAll('.page').forEach(x=>x.classList.remove('active'));
+    const pg=document.getElementById('page-influencers');
+    if(pg) pg.classList.add('active');
+    aplicarPermissoes();
+    carregarPaginaInfluencers();
+    return;
+  }
+  USUARIO_ROLE='admin';
+  USUARIO_PAGINAS=null;
+  USUARIO_PODE_EDITAR=true;
   aplicarPermissoes();
   aplicarModoEdicao();
 }
@@ -8270,6 +8416,283 @@ async function renderAniversarios() {
   </div>`;
 
   card.innerHTML = html;
+}
+
+// ══════════════════════════════════════════════
+// INFLUENCERS PORTAL
+// ══════════════════════════════════════════════
+
+function popularMesSelectInf(){
+  const atual=new Date().toISOString().slice(0,7);
+  const opcoes=[];
+  for(let i=-3;i<=4;i++){
+    const d=new Date();d.setDate(1);d.setMonth(d.getMonth()+i);
+    const v=`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}`;
+    const mn=['Janeiro','Fevereiro','Marco','Abril','Maio','Junho','Julho','Agosto','Setembro','Outubro','Novembro','Dezembro'][d.getMonth()];
+    opcoes.push(`<option value="${v}"${v===atual?' selected':''}>${mn} ${d.getFullYear()}</option>`);
+  }
+  ['inf-mes-sel','inf-portal-mes'].forEach(id=>{
+    const el=document.getElementById(id);
+    if(el) el.innerHTML=opcoes.join('');
+  });
+}
+
+async function carregarPaginaInfluencers(){
+  popularMesSelectInf();
+  if(USUARIO_ROLE==='influencer'){
+    document.getElementById('inf-admin-view').style.display='none';
+    document.getElementById('inf-portal-view').style.display='block';
+    renderPortalInfluencer();
+    return;
+  }
+  document.getElementById('inf-admin-view').style.display='block';
+  document.getElementById('inf-portal-view').style.display='none';
+
+  const mesEl=document.getElementById('inf-mes-sel');
+  const mes=mesEl?mesEl.value:new Date().toISOString().slice(0,7);
+  const [y,m]=mes.split('-').map(Number);
+  const mesIni=`${mes}-01`;
+  const mesProx=m===12?`${y+1}-01-01`:`${y}-${String(m+1).padStart(2,'0')}-01`;
+
+  const tbody=document.getElementById('inf-tbody');
+  tbody.innerHTML='<tr><td colspan="8" class="empty">Carregando...</td></tr>';
+
+  const [rInf,rCron,rReg,rPag,rVen]= await Promise.all([
+    sb.from('influenciadoras').select('id,nome,percentual,status,instagram').eq('status','ativa').order('nome'),
+    sb.from('posts_cronograma').select('id,influencer_id,data,tipo_post,descricao').eq('mes_ref',mes),
+    sb.from('posts_registro').select('id,post_id,postado,justificativa'),
+    sb.from('pagamentos').select('id,venda_id,valor').eq('status','recebido').gte('data_prevista',mesIni).lt('data_prevista',mesProx),
+    sb.from('vendas').select('id,influencer_id'),
+  ]);
+
+  const influencers=rInf.data||[];
+  const cronograma=rCron.data||[];
+  const registros=rReg.data||[];
+  const pagamentos=rPag.data||[];
+  const vendasMap={};(rVen.data||[]).forEach(v=>{vendasMap[v.id]=v.influencer_id;});
+
+  // Comissoes por influencer
+  const comissoes={};
+  pagamentos.forEach(pg=>{
+    const infId=vendasMap[pg.venda_id];if(!infId)return;
+    const inf=influencers.find(i=>i.id===infId);if(!inf)return;
+    comissoes[infId]=(comissoes[infId]||0)+(pg.valor||0)*(inf.percentual||0)/100;
+  });
+
+  // KPIs
+  let totalOk=0,totalPend=0,totalCom=0;
+  cronograma.forEach(p=>{
+    const reg=registros.find(r=>r.post_id===p.id);
+    if(reg&&reg.postado)totalOk++;
+    else if(!reg||(!reg.postado&&!reg.justificativa))totalPend++;
+  });
+  influencers.forEach(inf=>{totalCom+=(comissoes[inf.id]||0);});
+
+  document.getElementById('inf-kpi-ativas').textContent=influencers.length;
+  document.getElementById('inf-kpi-ok').textContent=totalOk;
+  document.getElementById('inf-kpi-ok-pct').textContent=cronograma.length?`${Math.round(totalOk/cronograma.length*100)}% conformidade`:'';
+  document.getElementById('inf-kpi-pend').textContent=totalPend;
+  document.getElementById('inf-kpi-com').textContent=brl(totalCom);
+
+  if(!influencers.length){tbody.innerHTML='<tr><td colspan="8" class="empty">Nenhuma influencer ativa cadastrada</td></tr>';return;}
+
+  tbody.innerHTML=influencers.map(inf=>{
+    const posts=cronograma.filter(c=>c.influencer_id===inf.id);
+    const feitos=posts.filter(p=>registros.find(r=>r.post_id===p.id&&r.postado)).length;
+    const just=posts.filter(p=>registros.find(r=>r.post_id===p.id&&!r.postado&&r.justificativa)).length;
+    const pct=posts.length>0?Math.round(feitos/posts.length*100):null;
+    const pctCor=pct===null?'#6b7280':pct>=80?'#059669':pct>=50?'#d97706':'#dc2626';
+    const com=comissoes[inf.id]||0;
+    const ig=inf.instagram?(inf.instagram.startsWith('@')?inf.instagram:'@'+inf.instagram):'';
+    return`<tr>
+      <td><strong>${inf.nome}</strong></td>
+      <td style="color:#6b7280;">${ig?`<span style="color:#6366f1;">${ig}</span>`:'—'}</td>
+      <td style="text-align:center;">${posts.length}</td>
+      <td style="text-align:center;color:#059669;font-weight:600;">${feitos}</td>
+      <td style="text-align:center;">${just?`<span style="color:#d97706;font-weight:600;">${just}</span>`:'—'}</td>
+      <td style="text-align:center;"><span style="color:${pctCor};font-weight:700;">${pct!==null?pct+'%':'—'}</span></td>
+      <td style="text-align:right;font-weight:600;">${com>0?brl(com):'—'}</td>
+      <td><button class="btn bs" style="padding:3px 8px;font-size:11px;white-space:nowrap;" onclick="abrirModalCronograma('${inf.id}','${inf.nome.replace(/'/g,'')}','${mes}')">Cronograma</button></td>
+    </tr>`;
+  }).join('');
+}
+
+async function abrirModalCronograma(infId,infNome,mes){
+  document.getElementById('cron-inf-id').value=infId;
+  document.getElementById('cron-mes-ref').value=mes;
+  document.getElementById('modal-cron-titulo').textContent='Cronograma: '+infNome;
+  const mn=['Janeiro','Fevereiro','Marco','Abril','Maio','Junho','Julho','Agosto','Setembro','Outubro','Novembro','Dezembro'];
+  const[y,m]=mes.split('-').map(Number);
+  document.getElementById('modal-cron-mes').textContent=`${mn[m-1]} ${y}`;
+  document.getElementById('cron-data').value='';
+  document.getElementById('cron-desc').value='';
+  document.getElementById('cron-tipo').value='Reels';
+  const modal=document.getElementById('modal-inf-cron');
+  modal.style.display='flex';
+  await carregarPostsCronogramaModal(infId,mes);
+}
+
+function fecharModalCronograma(){
+  document.getElementById('modal-inf-cron').style.display='none';
+}
+
+async function carregarPostsCronogramaModal(infId,mes){
+  const{data:posts}=await sb.from('posts_cronograma').select('id,data,tipo_post,descricao').eq('influencer_id',infId).eq('mes_ref',mes).order('data');
+  const lista=document.getElementById('cron-posts-lista');
+  if(!posts||!posts.length){lista.innerHTML='<div class="empty">Nenhum post agendado para este mes</div>';return;}
+  const postIds=posts.map(p=>p.id);
+  const{data:regs}=await sb.from('posts_registro').select('post_id,postado,justificativa').in('post_id',postIds);
+  const registros=regs||[];
+  lista.innerHTML=posts.map(p=>{
+    const reg=registros.find(r=>r.post_id===p.id);
+    const dateFmt=new Date(p.data+'T00:00:00').toLocaleDateString('pt-BR');
+    const statusBadge=reg?(reg.postado?'<span style="color:#059669;font-weight:600;font-size:11px;">Postado</span>':reg.justificativa?`<span style="color:#d97706;font-size:11px;" title="${reg.justificativa.replace(/"/g,'')}">[Justificado]</span>`:'<span style="color:#9ca3af;font-size:11px;">Pendente</span>'):'<span style="color:#9ca3af;font-size:11px;">Pendente</span>';
+    return`<div style="display:flex;align-items:center;justify-content:space-between;padding:10px 0;border-bottom:1px solid #f3f4f6;gap:10px;">
+      <div style="flex:1;">
+        <div style="font-size:13px;font-weight:600;color:#111827;">${dateFmt} &mdash; <span style="background:#e0e7ff;color:#4338ca;border-radius:4px;padding:1px 6px;font-size:11px;">${p.tipo_post}</span></div>
+        ${p.descricao?`<div style="font-size:12px;color:#6b7280;margin-top:3px;">${p.descricao}</div>`:''}
+        ${reg&&!reg.postado&&reg.justificativa?`<div style="font-size:11px;color:#92400e;background:#fffbeb;border-radius:4px;padding:3px 8px;margin-top:4px;border:1px solid #fde68a;">${reg.justificativa}</div>`:''}
+      </div>
+      <div style="display:flex;gap:6px;align-items:center;flex-shrink:0;">${statusBadge} <button class="btn" style="padding:3px 8px;font-size:11px;color:#ef4444;border-color:#ef4444;" onclick="deletarPostCronograma('${p.id}','${infId}','${mes}')">x</button></div>
+    </div>`;
+  }).join('');
+}
+
+async function salvarPostCronograma(){
+  const infId=document.getElementById('cron-inf-id').value;
+  const data=document.getElementById('cron-data').value;
+  const tipo=document.getElementById('cron-tipo').value;
+  const desc=document.getElementById('cron-desc').value.trim();
+  if(!data){toast('Informe a data','erro');return;}
+  const mes=data.slice(0,7);
+  const{error}=await sb.from('posts_cronograma').insert({influencer_id:infId,data,tipo_post:tipo,descricao:desc,mes_ref:mes});
+  if(error){toast('Erro ao salvar','erro');return;}
+  toast('Post adicionado!','sucesso');
+  document.getElementById('cron-data').value='';
+  document.getElementById('cron-desc').value='';
+  await carregarPostsCronogramaModal(infId,mes);
+  carregarPaginaInfluencers();
+}
+
+async function deletarPostCronograma(postId,infId,mes){
+  if(!confirm('Remover este post do cronograma?'))return;
+  const{error}=await sb.from('posts_cronograma').delete().eq('id',postId);
+  if(error){toast('Erro ao remover','erro');return;}
+  toast('Removido!','sucesso');
+  await carregarPostsCronogramaModal(infId,mes);
+  carregarPaginaInfluencers();
+}
+
+// ── Portal da Influencer ──
+
+async function renderPortalInfluencer(){
+  const infId=USUARIO_INF_ID;
+  if(!infId){
+    // Re-fetch if needed
+    const{data:infData}=await sb.from('influenciadoras').select('id,nome,percentual').eq('email',USUARIO_EMAIL).maybeSingle();
+    if(!infData)return;
+    USUARIO_INF_ID=infData.id;USUARIO_INF_NOME=infData.nome;USUARIO_INF_PCT=infData.percentual||0;
+  }
+  document.getElementById('inf-portal-nome').textContent='Ola, '+USUARIO_INF_NOME+'!';
+  popularMesSelectInf();
+  const mesEl=document.getElementById('inf-portal-mes');
+  const mes=mesEl?mesEl.value:new Date().toISOString().slice(0,7);
+  const mn=['Janeiro','Fevereiro','Marco','Abril','Maio','Junho','Julho','Agosto','Setembro','Outubro','Novembro','Dezembro'];
+  const[y,m]=mes.split('-').map(Number);
+  document.getElementById('inf-portal-mes-titulo').textContent=`Cronograma — ${mn[m-1]} ${y}`;
+  const mesIni=`${mes}-01`;
+  const mesProx=m===12?`${y+1}-01-01`:`${y}-${String(m+1).padStart(2,'0')}-01`;
+  const[rPosts,rPag,rVen]=await Promise.all([
+    sb.from('posts_cronograma').select('id,data,tipo_post,descricao').eq('influencer_id',USUARIO_INF_ID).eq('mes_ref',mes).order('data'),
+    sb.from('pagamentos').select('id,venda_id,valor').eq('status','recebido').gte('data_prevista',mesIni).lt('data_prevista',mesProx),
+    sb.from('vendas').select('id,influencer_id'),
+  ]);
+  const posts=rPosts.data||[];
+  const vendasMap={};(rVen.data||[]).forEach(v=>{vendasMap[v.id]=v.influencer_id;});
+  let com=0;
+  (rPag.data||[]).forEach(pg=>{
+    if(vendasMap[pg.venda_id]===USUARIO_INF_ID)com+=(pg.valor||0)*USUARIO_INF_PCT/100;
+  });
+  document.getElementById('inf-portal-comissao').textContent=brl(com);
+  if(!posts.length){
+    document.getElementById('inf-portal-schedule-container').innerHTML='<div class="empty" style="padding:24px;">Nenhum post agendado para este mes. Aguarde o cronograma ser definido.</div>';
+    document.getElementById('inf-portal-ok').textContent='0';
+    document.getElementById('inf-portal-ok-pct').textContent='';
+    return;
+  }
+  const postIds=posts.map(p=>p.id);
+  const{data:regs}=await sb.from('posts_registro').select('id,post_id,postado,justificativa').in('post_id',postIds);
+  const registros=regs||[];
+  let feitos=posts.filter(p=>registros.find(r=>r.post_id===p.id&&r.postado)).length;
+  document.getElementById('inf-portal-ok').textContent=`${feitos}/${posts.length}`;
+  document.getElementById('inf-portal-ok-pct').textContent=`${Math.round(feitos/posts.length*100)}% de conformidade`;
+  const container=document.getElementById('inf-portal-schedule-container');
+  container.innerHTML=posts.map(p=>{
+    const reg=registros.find(r=>r.post_id===p.id);
+    const dateStr=new Date(p.data+'T00:00:00').toLocaleDateString('pt-BR',{weekday:'long',day:'numeric',month:'long'});
+    const dateStrFmt=dateStr.charAt(0).toUpperCase()+dateStr.slice(1);
+    let statusArea;
+    if(reg&&reg.postado){
+      statusArea=`<div style="display:flex;align-items:center;gap:8px;color:#059669;font-weight:700;font-size:14px;"><svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg> Postado!</div>`;
+    }else if(reg&&!reg.postado&&reg.justificativa){
+      statusArea=`<div>
+        <div style="color:#d97706;font-weight:600;font-size:13px;margin-bottom:8px;">Nao postado — Justificativa enviada</div>
+        <div style="background:#fffbeb;border:1px solid #fde68a;border-radius:8px;padding:10px;font-size:12px;color:#92400e;">${reg.justificativa}</div>
+        <button class="btn" onclick="editarJustificativa('${p.id}','${(p.descricao||p.tipo_post).replace(/'/g,'&#39;')}','${(reg.justificativa||'').replace(/'/g,'&#39;')}')" style="margin-top:8px;font-size:11px;padding:4px 10px;">Editar justificativa</button>
+      </div>`;
+    }else{
+      statusArea=`<div style="display:flex;gap:8px;flex-wrap:wrap;">
+        <button class="btn bp" onclick="marcarPostComoFeito('${p.id}')" style="font-size:12px;display:flex;align-items:center;gap:5px;"><svg width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg> Postei!</button>
+        <button class="btn" onclick="abrirModalJust('${p.id}','${(p.descricao||p.tipo_post).replace(/'/g,'&#39;')}')" style="font-size:12px;border-color:#ef4444;color:#dc2626;">Nao consegui postar</button>
+      </div>`;
+    }
+    return`<div style="background:#fff;border:1px solid #e5e7eb;border-radius:12px;padding:16px;margin-bottom:12px;">
+      <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:16px;flex-wrap:wrap;">
+        <div style="flex:1;min-width:200px;">
+          <div style="font-size:11px;color:#9ca3af;font-weight:600;text-transform:uppercase;letter-spacing:.06em;margin-bottom:6px;">${dateStrFmt}</div>
+          <span style="background:#e0e7ff;color:#4338ca;border-radius:4px;padding:2px 8px;font-size:12px;font-weight:600;">${p.tipo_post}</span>
+          ${p.descricao?`<div style="font-size:13px;color:#374151;margin-top:8px;">${p.descricao}</div>`:''}
+        </div>
+        <div style="min-width:220px;">${statusArea}</div>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+async function marcarPostComoFeito(postId){
+  const{error}=await sb.from('posts_registro').upsert({post_id:postId,postado:true,justificativa:null},{onConflict:'post_id'});
+  if(error){toast('Erro ao salvar','erro');return;}
+  toast('Registrado com sucesso!','sucesso');
+  renderPortalInfluencer();
+}
+
+function abrirModalJust(postId,descPost){
+  document.getElementById('just-post-id').value=postId;
+  document.getElementById('just-post-desc').textContent=descPost;
+  document.getElementById('just-texto').value='';
+  document.getElementById('modal-inf-just').style.display='flex';
+}
+
+function editarJustificativa(postId,descPost,justAtual){
+  document.getElementById('just-post-id').value=postId;
+  document.getElementById('just-post-desc').textContent=descPost;
+  document.getElementById('just-texto').value=justAtual;
+  document.getElementById('modal-inf-just').style.display='flex';
+}
+
+function fecharModalJust(){
+  document.getElementById('modal-inf-just').style.display='none';
+}
+
+async function confirmarJustificativa(){
+  const postId=document.getElementById('just-post-id').value;
+  const texto=document.getElementById('just-texto').value.trim();
+  if(!texto){toast('Escreva uma justificativa','erro');return;}
+  const{error}=await sb.from('posts_registro').upsert({post_id:postId,postado:false,justificativa:texto},{onConflict:'post_id'});
+  if(error){toast('Erro ao salvar','erro');return;}
+  toast('Justificativa enviada!','sucesso');
+  fecharModalJust();
+  renderPortalInfluencer();
 }
 
 </script>
