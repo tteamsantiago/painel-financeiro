@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Cadastro de Influencer — Team Santiago</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+  *{margin:0;padding:0;box-sizing:border-box;}
+  body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;background:#f8fafc;min-height:100vh;display:flex;align-items:center;justify-content:center;padding:24px;}
+  .card{background:#fff;border-radius:16px;padding:40px 36px;width:100%;max-width:460px;box-shadow:0 4px 24px rgba(0,0,0,.08);}
+  .logo{text-align:center;margin-bottom:32px;}
+  .logo h1{font-size:22px;font-weight:800;color:#111827;letter-spacing:-.5px;}
+  .logo p{font-size:13px;color:#6b7280;margin-top:4px;}
+  label{font-size:12px;font-weight:600;color:#374151;display:block;margin-bottom:5px;}
+  input{width:100%;padding:10px 12px;border:1.5px solid #e5e7eb;border-radius:8px;font-size:14px;font-family:inherit;color:#111827;outline:none;transition:border-color .15s;}
+  input:focus{border-color:#3b82f6;}
+  .field{margin-bottom:16px;}
+  .hint{font-size:11px;color:#9ca3af;margin-top:4px;}
+  .btn{width:100%;padding:12px;background:#111827;color:#fff;border:none;border-radius:10px;font-size:14px;font-weight:700;cursor:pointer;transition:background .15s;margin-top:8px;}
+  .btn:hover{background:#1f2937;}
+  .btn:disabled{background:#9ca3af;cursor:not-allowed;}
+  .erro{background:#fef2f2;border:1px solid #fecaca;border-radius:8px;padding:10px 14px;font-size:13px;color:#dc2626;margin-bottom:16px;display:none;}
+  .sucesso{background:#f0fdf4;border:1px solid #bbf7d0;border-radius:12px;padding:28px 24px;text-align:center;display:none;}
+  .sucesso h2{font-size:20px;font-weight:800;color:#15803d;margin-bottom:8px;}
+  .sucesso p{font-size:14px;color:#166534;}
+  .divider{text-align:center;font-size:12px;color:#9ca3af;margin:20px 0;position:relative;}
+  .divider::before{content:'';position:absolute;top:50%;left:0;right:0;height:1px;background:#e5e7eb;}
+  .divider span{background:#fff;padding:0 12px;position:relative;}
+  a{color:#3b82f6;text-decoration:none;font-size:13px;}
+  a:hover{text-decoration:underline;}
+  .login-link{text-align:center;margin-top:20px;}
+</style>
+</head>
+<body>
+
+<div class="card">
+  <div class="logo">
+    <h1>Team Santiago</h1>
+    <p>Portal de Influencers — Cadastro</p>
+  </div>
+
+  <div id="form-area">
+    <div class="erro" id="msg-erro"></div>
+
+    <div class="field">
+      <label>Nome completo *</label>
+      <input type="text" id="f-nome" placeholder="Seu nome completo" autocomplete="name">
+    </div>
+    <div class="field">
+      <label>E-mail *</label>
+      <input type="email" id="f-email" placeholder="seu@email.com" autocomplete="email">
+      <div class="hint">Este e-mail será usado para fazer login no portal</div>
+    </div>
+    <div class="field">
+      <label>Instagram</label>
+      <input type="text" id="f-instagram" placeholder="@seuhandle">
+    </div>
+    <div class="field">
+      <label>Senha *</label>
+      <input type="password" id="f-senha" placeholder="Mínimo 6 caracteres" autocomplete="new-password">
+    </div>
+    <div class="field">
+      <label>Confirmar senha *</label>
+      <input type="password" id="f-confirmar" placeholder="Repita a senha" autocomplete="new-password">
+    </div>
+
+    <button class="btn" id="btn-cadastrar" onclick="cadastrar()">Solicitar acesso</button>
+
+    <div class="login-link">
+      <a href="https://painel-financeiro-lilac.vercel.app">Já tenho acesso → Entrar</a>
+    </div>
+  </div>
+
+  <div class="sucesso" id="area-sucesso">
+    <svg width="48" height="48" fill="none" stroke="#15803d" stroke-width="2" viewBox="0 0 24 24" style="display:block;margin:0 auto 16px;"><circle cx="12" cy="12" r="10"/><polyline points="20 6 9 17 4 12" stroke-width="2.5"/></svg>
+    <h2>Cadastro enviado!</h2>
+    <p>Sua solicitação foi recebida.<br>Aguarde a aprovação do administrador.<br><br>Você receberá acesso em breve.</p>
+  </div>
+</div>
+
+<script>
+const { createClient } = supabase;
+const sb = createClient(
+  'https://fhuromvcoujzmikxxjnv.supabase.co',
+  'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImZodXJvbXZjb3Vqem1pa3h4am52Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODAxMjM5MTgsImV4cCI6MjA5NTY5OTkxOH0.yiKrzsiIsoekNlG0r6Qwn8YrDB1q2josRBVrJfiP4uc'
+);
+
+function mostrarErro(msg){
+  const el=document.getElementById('msg-erro');
+  el.textContent=msg;
+  el.style.display='block';
+}
+
+async function cadastrar(){
+  const nome=document.getElementById('f-nome').value.trim();
+  const email=document.getElementById('f-email').value.trim().toLowerCase();
+  const instagram=document.getElementById('f-instagram').value.trim();
+  const senha=document.getElementById('f-senha').value;
+  const confirmar=document.getElementById('f-confirmar').value;
+  const btn=document.getElementById('btn-cadastrar');
+  const erroEl=document.getElementById('msg-erro');
+  erroEl.style.display='none';
+
+  if(!nome){mostrarErro('Informe seu nome completo.');return;}
+  if(!email||!email.includes('@')){mostrarErro('Informe um e-mail válido.');return;}
+  if(senha.length<6){mostrarErro('A senha precisa ter no mínimo 6 caracteres.');return;}
+  if(senha!==confirmar){mostrarErro('As senhas não coincidem.');return;}
+
+  btn.disabled=true;
+  btn.textContent='Enviando...';
+
+  // Cria conta de autenticação
+  const{data:authData,error:authErr}=await sb.auth.signUp({email,password:senha});
+  if(authErr){
+    mostrarErro(authErr.message==='User already registered'
+      ? 'Este e-mail já está cadastrado.'
+      : 'Erro ao criar conta: '+authErr.message);
+    btn.disabled=false;btn.textContent='Solicitar acesso';
+    return;
+  }
+
+  // Insere na tabela de influenciadoras com status pendente
+  const ig=instagram?(instagram.startsWith('@')?instagram:'@'+instagram):null;
+  const{error:dbErr}=await sb.from('influenciadoras').insert({nome,email,instagram:ig,status:'pendente',percentual:0});
+  if(dbErr){
+    mostrarErro('Conta criada, mas houve um erro ao salvar seus dados. Avise o administrador.');
+    btn.disabled=false;btn.textContent='Solicitar acesso';
+    return;
+  }
+
+  document.getElementById('form-area').style.display='none';
+  document.getElementById('area-sucesso').style.display='block';
+}
+
+// Permite enviar com Enter
+document.addEventListener('keydown',e=>{if(e.key==='Enter')cadastrar();});
+</script>
+</body>
+</html>
