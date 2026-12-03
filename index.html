@@ -8774,9 +8774,18 @@ async function carregarPaginaInfluencers(){
       <td style="display:flex;gap:5px;">
         <button class="btn bs" style="padding:3px 8px;font-size:11px;white-space:nowrap;" onclick="abrirModalCronograma('${inf.id}','${inf.nome.replace(/'/g,'')}','${mes}')">Cronograma</button>
         <button class="btn" style="padding:3px 8px;font-size:11px;white-space:nowrap;" onclick="abrirModalCadastroInf('${inf.id}')">Editar</button>
+        <button style="padding:3px 8px;font-size:11px;white-space:nowrap;background:none;border:1px solid #fca5a5;color:#ef4444;border-radius:6px;cursor:pointer;" onclick="excluirInfluencer('${inf.id}','${inf.nome.replace(/'/g,'')}')">Excluir</button>
       </td>
     </tr>`;
   }).join('');
+}
+
+async function excluirInfluencer(id,nome){
+  if(!confirm(`Excluir "${nome}"? Esta ação remove a influencer e todos os posts do cronograma dela.`))return;
+  const{error}=await sb.from('influenciadoras').delete().eq('id',id);
+  if(error){toast('Erro ao excluir','erro');return;}
+  toast(`${nome} removida.`,'sucesso');
+  carregarPaginaInfluencers();
 }
 
 async function abrirModalCronograma(infId,infNome,mes){
