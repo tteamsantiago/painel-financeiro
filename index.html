@@ -7717,10 +7717,81 @@ async function carregarVendasRevisar(){
   }).join('');
 }
 
+function calcDataParcela(baseDate, monthOffset, targetDay){
+  const d=new Date(baseDate.getFullYear(), baseDate.getMonth()+monthOffset, 1);
+  const lastDay=new Date(d.getFullYear(), d.getMonth()+1, 0).getDate();
+  d.setDate(Math.min(targetDay, lastDay));
+  return d.toISOString().slice(0,10);
+}
+
+async function gerarParcelasVenda(venda){
+  const n       = parseInt(venda.num_parcelas)||1;
+  const entrada = parseFloat(venda.valor_entrada)||0;
+  const total   = parseFloat(venda.valor_total)||0;
+  const dataIni = venda.data_inicio||venda.data_venda;
+  const forma   = venda.forma_pagamento_nf||'pix';
+  if(!dataIni) return {error:'data_inicio ausente'};
+
+  const base    = new Date(dataIni+'T12:00:00');
+  const diaVenc = parseInt(venda.dia_vencimento)||base.getDate();
+  const parcelas= [];
+
+  if(n<=1){
+    parcelas.push({
+      venda_id:venda.id, numero_parcela:1,
+      descricao:'Pagamento único',
+      valor:total, data_prevista:dataIni,
+      recebido:false, forma_pagamento_nf:forma,
+    });
+  } else if(entrada>0){
+    // Entrada no dia da adesão + (n-1) parcelas mensais
+    const vlrParc=Math.round((total-entrada)/(n-1)*100)/100;
+    parcelas.push({
+      venda_id:venda.id, numero_parcela:1,
+      descricao:`Entrada (1/${n})`,
+      valor:entrada, data_prevista:dataIni,
+      recebido:false, forma_pagamento_nf:forma,
+    });
+    for(let i=2;i<=n;i++){
+      parcelas.push({
+        venda_id:venda.id, numero_parcela:i,
+        descricao:`Parcela ${i}/${n}`,
+        valor:vlrParc, data_prevista:calcDataParcela(base,i-1,diaVenc),
+        recebido:false, forma_pagamento_nf:forma,
+      });
+    }
+  } else {
+    // N parcelas iguais mensais
+    const vlrParc=Math.round(total/n*100)/100;
+    for(let i=1;i<=n;i++){
+      parcelas.push({
+        venda_id:venda.id, numero_parcela:i,
+        descricao:n===1?'Pagamento único':`Parcela ${i}/${n}`,
+        valor:vlrParc, data_prevista:calcDataParcela(base,i-1,diaVenc),
+        recebido:false, forma_pagamento_nf:forma,
+      });
+    }
+  }
+  const{error}=await sb.from('pagamentos').insert(parcelas);
+  return{error, count:parcelas.length};
+}
+
 async function confirmarVendaClickUp(id){
-  const{error}=await sb.from('vendas').update({status:'ativa'}).eq('id',id);
-  if(error){toast('Erro ao confirmar','erro');return;}
-  toast('Venda confirmada!','sucesso');
+  // Busca venda completa antes de confirmar
+  const{data:venda,error:errV}=await sb.from('vendas').select('*').eq('id',id).single();
+  if(errV||!venda){toast('Erro ao buscar venda','erro');return;}
+
+  // Atualiza status para ativa
+  const{error:errU}=await sb.from('vendas').update({status:'ativa'}).eq('id',id);
+  if(errU){toast('Erro ao confirmar','erro');return;}
+
+  // Gera parcelas
+  const{error:errP,count}=await gerarParcelasVenda(venda);
+  if(errP){toast('Venda confirmada, mas erro ao gerar parcelas: '+errP.message,'erro');}
+  else toast(`Venda confirmada! ${count} parcela(s) criada(s).`,'sucesso');
+
+  await carregarDadosVendas();
+  popularSelectMeses();
   carregarVendasRevisar();
 }
 
