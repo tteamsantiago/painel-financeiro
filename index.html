@@ -2607,6 +2607,7 @@ function irPara(p,el){
     carregarMetasComerciais();
     carregarPrevisaoFaturamento();
     renderAniversarios();
+    renderLembretes();
     carregarDashboardNotionFin();
   }
   if(p==='configuracoes'){ carregarCfgNotion(); carregarCfgIntegracoes(); atualizarPalette(); renderSbSortList(); }
@@ -4705,6 +4706,7 @@ window.addEventListener('DOMContentLoaded',()=>{
   carregarMetasComerciais();
   carregarPrevisaoFaturamento();
   renderAniversarios();
+  renderLembretes();
   minTipoChange();
   carregarSyncTs('sync_crm_ts','crm-sync-ts');
   carregarSyncTs('sync_metas_ts','metas-sync-ts');
