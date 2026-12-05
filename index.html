@@ -542,6 +542,12 @@ body[data-readonly] [data-write],body[data-readonly] .btn-marcar{display:none!im
     </div>
   </div>
 
+  <!-- Lembretes Financeiros -->
+  <div style="font-size:11px;font-weight:600;color:#64748b;letter-spacing:.08em;text-transform:uppercase;margin:0 0 10px;">Lembretes Financeiros</div>
+  <div id="lembretes-card" style="background:#fff;border:1px solid #e5e7eb;border-radius:12px;padding:20px;margin-bottom:24px;">
+    <div style="color:#94a3b8;font-size:13px;text-align:center;padding:8px;">Carregando...</div>
+  </div>
+
   <!-- Aniversários -->
   <div style="font-size:11px;font-weight:600;color:#64748b;letter-spacing:.08em;text-transform:uppercase;margin:0 0 10px;">Aniversários dos Alunos</div>
   <div id="aniversarios-card" style="background:#fff;border:1px solid #e5e7eb;border-radius:12px;padding:20px;">
@@ -2573,6 +2579,7 @@ async function sincronizarDashboard(){
       carregarMetasComerciais(),
       carregarPrevisaoFaturamento(),
       renderAniversarios(),
+      renderLembretes(),
       carregarDashboardNotionFin(),
     ]);
     const agora=new Date().toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'});
@@ -8558,6 +8565,74 @@ async function sincronizarAniversariosNotion() {
   } finally {
     if (btn) { btn.textContent = '⬆ Sincronizar do Notion'; btn.style.pointerEvents = ''; }
   }
+}
+
+async function renderLembretes(){
+  const card=document.getElementById('lembretes-card');
+  if(!card)return;
+
+  const hoje=new Date(); hoje.setHours(0,0,0,0);
+  const em7=new Date(hoje); em7.setDate(hoje.getDate()+7);
+  const em30=new Date(hoje); em30.setDate(hoje.getDate()+30);
+  const hojeStr=hoje.toISOString().slice(0,10);
+  const em7Str=em7.toISOString().slice(0,10);
+  const em30Str=em30.toISOString().slice(0,10);
+
+  const[rParc,rRen]=await Promise.all([
+    sb.from('pagamentos').select('id,descricao,valor,data_prevista,venda_id,vendas(aluno_nome)')
+      .eq('recebido',false).lte('data_prevista',em7Str).order('data_prevista'),
+    sb.from('vendas').select('id,aluno_nome,vencimento_plano')
+      .not('vencimento_plano','is',null).lte('vencimento_plano',em30Str)
+      .order('vencimento_plano'),
+  ]);
+
+  const parcVencidas=(rParc.data||[]).filter(p=>p.data_prevista<hojeStr);
+  const parcVencendo=(rParc.data||[]).filter(p=>p.data_prevista>=hojeStr);
+  const renVencidas=(rRen.data||[]).filter(v=>v.vencimento_plano<hojeStr);
+  const renVencendo=(rRen.data||[]).filter(v=>v.vencimento_plano>=hojeStr);
+
+  const total=parcVencidas.length+parcVencendo.length+renVencidas.length+renVencendo.length;
+  if(total===0){card.innerHTML='<div style="color:#94a3b8;font-size:13px;text-align:center;padding:8px;">Nenhum lembrete no momento</div>';return;}
+
+  const fmtD=d=>{if(!d)return'—';const[y,m,dd]=d.split('-');return`${dd}/${m}/${y}`;};
+  const fmtV=v=>v!=null?'R$ '+parseFloat(v).toLocaleString('pt-BR',{minimumFractionDigits:2}):'—';
+
+  const secao=(titulo,cor,icone,itens,renderItem)=>{
+    if(!itens.length)return'';
+    return`<div style="margin-bottom:16px;">
+      <div style="display:flex;align-items:center;gap:6px;margin-bottom:8px;">
+        <span style="font-size:14px;">${icone}</span>
+        <span style="font-size:12px;font-weight:700;color:${cor};">${titulo}</span>
+        <span style="background:${cor};color:#fff;border-radius:20px;padding:1px 7px;font-size:11px;font-weight:700;">${itens.length}</span>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:6px;">${itens.map(renderItem).join('')}</div>
+    </div>`;
+  };
+
+  const linhaParc=(p,urgente)=>`<div style="display:flex;justify-content:space-between;align-items:center;background:${urgente?'#fef2f2':'#fffbeb'};border:1px solid ${urgente?'#fecaca':'#fde68a'};border-radius:8px;padding:8px 12px;font-size:12px;">
+    <div>
+      <span style="font-weight:600;color:#374151;">${p.vendas?.aluno_nome||'—'}</span>
+      <span style="color:#6b7280;margin-left:6px;">${p.descricao||'Parcela'}</span>
+    </div>
+    <div style="text-align:right;">
+      <span style="font-weight:700;color:${urgente?'#991b1b':'#92400e'};">${fmtV(p.valor)}</span>
+      <span style="color:#6b7280;margin-left:8px;">${fmtD(p.data_prevista)}</span>
+    </div>
+  </div>`;
+
+  const linhaRen=(v,urgente)=>`<div style="display:flex;justify-content:space-between;align-items:center;background:${urgente?'#fef2f2':'#f0fdf4'};border:1px solid ${urgente?'#fecaca':'#bbf7d0'};border-radius:8px;padding:8px 12px;font-size:12px;">
+    <div><span style="font-weight:600;color:#374151;">${v.aluno_nome||'—'}</span></div>
+    <div style="text-align:right;">
+      <span style="color:#6b7280;">Plano vence em </span>
+      <span style="font-weight:700;color:${urgente?'#991b1b':'#166534'};">${fmtD(v.vencimento_plano)}</span>
+    </div>
+  </div>`;
+
+  card.innerHTML=
+    secao('Parcelas vencidas','#ef4444','🔴',parcVencidas,p=>linhaParc(p,true))+
+    secao('Parcelas vencendo em 7 dias','#f59e0b','🟡',parcVencendo,p=>linhaParc(p,false))+
+    secao('Renovações vencidas','#dc2626','🔴',renVencidas,v=>linhaRen(v,true))+
+    secao('Renovações vencendo em 30 dias','#059669','🟢',renVencendo,v=>linhaRen(v,false));
 }
 
 async function renderAniversarios() {
