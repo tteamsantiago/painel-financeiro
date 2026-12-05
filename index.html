@@ -4707,6 +4707,7 @@ window.addEventListener('DOMContentLoaded',()=>{
   carregarPrevisaoFaturamento();
   renderAniversarios();
   renderLembretes();
+  verificarVencimentosHoje();
   minTipoChange();
   carregarSyncTs('sync_crm_ts','crm-sync-ts');
   carregarSyncTs('sync_metas_ts','metas-sync-ts');
@@ -9348,6 +9349,67 @@ async function confirmarJustificativa(){
   renderPortalInfluencer();
 }
 
+/* ══ POPUP VENCIMENTOS HOJE ══ */
+async function verificarVencimentosHoje(){
+  if(sessionStorage.getItem('popupVencHoje')) return;
+  const hoje=new Date(); hoje.setHours(0,0,0,0);
+  const hojeStr=hoje.toISOString().slice(0,10);
+  const[rParc,rRen]=await Promise.all([
+    sb.from('pagamentos').select('descricao,valor,venda_id,vendas(aluno_nome)')
+      .eq('recebido',false).eq('data_prevista',hojeStr),
+    sb.from('vendas').select('aluno_nome,vencimento_plano')
+      .eq('vencimento_plano',hojeStr),
+  ]);
+  const parcs=rParc.data||[];
+  const rens=rRen.data||[];
+  if(!parcs.length && !rens.length) return;
+  sessionStorage.setItem('popupVencHoje','1');
+  const fmtV=v=>v!=null?'R$ '+parseFloat(v).toLocaleString('pt-BR',{minimumFractionDigits:2}):'—';
+  let corpo='';
+  if(parcs.length){
+    corpo+=`<div style="margin-bottom:14px;">
+      <div style="font-size:11px;font-weight:700;color:#991b1b;text-transform:uppercase;letter-spacing:.06em;margin-bottom:8px;">💳 Parcelas vencendo hoje (${parcs.length})</div>
+      ${parcs.map(p=>`<div style="display:flex;justify-content:space-between;align-items:center;padding:8px 12px;background:#fef2f2;border:1px solid #fecaca;border-radius:8px;margin-bottom:6px;font-size:13px;">
+        <span style="font-weight:600;color:#1e293b;">${p.vendas?.aluno_nome||'—'}</span>
+        <span style="color:#6b7280;margin:0 8px;font-size:12px;">${p.descricao||'Parcela'}</span>
+        <span style="font-weight:700;color:#dc2626;">${fmtV(p.valor)}</span>
+      </div>`).join('')}
+    </div>`;
+  }
+  if(rens.length){
+    corpo+=`<div>
+      <div style="font-size:11px;font-weight:700;color:#92400e;text-transform:uppercase;letter-spacing:.06em;margin-bottom:8px;">📋 Planos vencendo hoje (${rens.length})</div>
+      ${rens.map(v=>`<div style="display:flex;justify-content:space-between;align-items:center;padding:8px 12px;background:#fffbeb;border:1px solid #fde68a;border-radius:8px;margin-bottom:6px;font-size:13px;">
+        <span style="font-weight:600;color:#1e293b;">${v.aluno_nome||'—'}</span>
+        <span style="font-size:12px;color:#92400e;">Plano vence hoje</span>
+      </div>`).join('')}
+    </div>`;
+  }
+  document.getElementById('popup-venc-corpo').innerHTML=corpo;
+  document.getElementById('popup-venc-overlay').style.display='flex';
+}
+function fecharPopupVenc(){
+  document.getElementById('popup-venc-overlay').style.display='none';
+}
+
 </script>
+
+<!-- POPUP VENCIMENTOS HOJE -->
+<div id="popup-venc-overlay" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:9999;align-items:center;justify-content:center;padding:16px;">
+  <div style="background:#fff;border-radius:16px;box-shadow:0 20px 60px rgba(0,0,0,.25);max-width:480px;width:100%;max-height:80vh;overflow-y:auto;">
+    <div style="padding:20px 24px 16px;border-bottom:1px solid #f1f5f9;display:flex;align-items:center;justify-content:space-between;">
+      <div>
+        <div style="font-size:18px;font-weight:800;color:#1e293b;">⚠️ Vencimentos Hoje</div>
+        <div style="font-size:12px;color:#94a3b8;margin-top:2px;">Itens que vencem hoje e precisam de atenção</div>
+      </div>
+      <button onclick="fecharPopupVenc()" style="background:none;border:none;cursor:pointer;font-size:20px;color:#94a3b8;padding:4px;line-height:1;" title="Fechar">✕</button>
+    </div>
+    <div id="popup-venc-corpo" style="padding:20px 24px;"></div>
+    <div style="padding:0 24px 20px;">
+      <button onclick="fecharPopupVenc()" style="width:100%;padding:11px;background:#1e293b;color:#fff;border:none;border-radius:10px;font-size:14px;font-weight:700;cursor:pointer;">Entendido</button>
+    </div>
+  </div>
+</div>
+
 </body>
 </html>
