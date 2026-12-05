@@ -1580,6 +1580,21 @@ body[data-readonly] [data-write],body[data-readonly] .btn-marcar{display:none!im
 
   <!-- Tab: Vendas -->
   <div class="vtab-panel" id="vtab-lista">
+    <!-- Bloco Revisão ClickUp -->
+    <div id="bloco-revisar" style="display:none;background:#fffbeb;border:1px solid #fcd34d;border-radius:10px;padding:16px;margin-bottom:20px;">
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;flex-wrap:wrap;gap:8px;">
+        <div style="display:flex;align-items:center;gap:8px;">
+          <svg width="16" height="16" fill="none" stroke="#b45309" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+          <span style="font-size:13px;font-weight:700;color:#92400e;">Novas vendas do ClickUp — aguardando revisão</span>
+          <span id="revisar-count-badge" style="background:#fcd34d;color:#78350f;border-radius:20px;padding:2px 8px;font-size:11px;font-weight:700;"></span>
+        </div>
+        <button class="btn bs" onclick="sincronizarClickUp()" style="font-size:12px;padding:4px 12px;display:flex;align-items:center;gap:5px;">
+          <svg id="cu-sync-icon" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-.63-4.14"/></svg>
+          Sincronizar agora
+        </button>
+      </div>
+      <div id="revisar-lista"></div>
+    </div>
     <div style="display:flex;gap:10px;margin-bottom:16px;flex-wrap:wrap;align-items:center;">
       <input type="text" id="v-busca" placeholder="Buscar aluno..." style="flex:1;min-width:180px;" oninput="renderListaVendas()">
       <select id="v-filtro-mes" onchange="renderListaVendas()" style="width:160px;"></select>
@@ -7532,7 +7547,7 @@ function mudarTabVendas(tab,btn){
 
 function renderTabVendas(tab){
   if(tab==='resumo')renderResumoVendas();
-  if(tab==='lista')renderListaVendas();
+  if(tab==='lista'){renderListaVendas();carregarVendasRevisar();}
   if(tab==='pagamentos')renderListaPagamentos();
   if(tab==='recebimentos')renderRecebimentos();
   if(tab==='comissoes')renderComissoesVendas();
@@ -7666,6 +7681,72 @@ function abrirModalInadimpl(){
 }
 function fecharModalInadimpl(){
   const m=document.getElementById('modal-inadimpl');if(m)m.style.display='none';
+}
+
+async function carregarVendasRevisar(){
+  const{data,error}=await sb.from('vendas').select('*').eq('status','revisar').order('created_at',{ascending:false});
+  const bloco=document.getElementById('bloco-revisar');
+  const lista=document.getElementById('revisar-lista');
+  const badge=document.getElementById('revisar-count-badge');
+  if(error||!data||data.length===0){bloco.style.display='none';return;}
+  bloco.style.display='block';
+  badge.textContent=data.length;
+  lista.innerHTML=data.map(v=>{
+    const campos=[];
+    if(!v.valor_total||v.valor_total<=0)campos.push('valor');
+    if(!v.plano)campos.push('plano');
+    if(!v.data_inicio)campos.push('data_inicio');
+    if(!v.forma_pagamento_nf)campos.push('forma_pagamento');
+    const faltando=campos.length?`<span style="color:#b45309;font-size:11px;">Faltando: ${campos.join(', ')}</span>`:'';
+    return `<div style="background:#fff;border:1px solid #fde68a;border-radius:8px;padding:12px;margin-bottom:8px;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;">
+      <div style="flex:1;min-width:200px;">
+        <div style="font-weight:600;font-size:13px;color:#374151;">${v.aluno_nome||'(sem nome)'}</div>
+        <div style="font-size:12px;color:#6b7280;margin-top:2px;">
+          ${v.valor_total?'R$ '+v.valor_total.toLocaleString('pt-BR',{minimumFractionDigits:2}):'sem valor'} &nbsp;·&nbsp;
+          ${v.plano||'sem plano'} &nbsp;·&nbsp;
+          ${v.data_inicio||'sem data'} &nbsp;·&nbsp;
+          ${v.forma_pagamento_nf||'sem forma'}
+        </div>
+        <div style="margin-top:3px;">${faltando}</div>
+      </div>
+      <div style="display:flex;gap:6px;">
+        <button onclick="confirmarVendaClickUp('${v.id}')" style="padding:5px 12px;font-size:12px;font-weight:600;background:#22c55e;color:#fff;border:none;border-radius:6px;cursor:pointer;">Confirmar</button>
+        <button onclick="descartarVendaClickUp('${v.id}','${(v.aluno_nome||'').replace(/'/g,'')}','${v.clickup_task_id||''}')" style="padding:5px 12px;font-size:12px;font-weight:600;background:none;color:#ef4444;border:1px solid #fca5a5;border-radius:6px;cursor:pointer;">Descartar</button>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+async function confirmarVendaClickUp(id){
+  const{error}=await sb.from('vendas').update({status:'ativa'}).eq('id',id);
+  if(error){toast('Erro ao confirmar','erro');return;}
+  toast('Venda confirmada!','sucesso');
+  carregarVendasRevisar();
+}
+
+async function descartarVendaClickUp(id,nome,clickupId){
+  if(!confirm(`Descartar venda de "${nome}"? Ela será removida do painel, mas NÃO alterada no ClickUp.`))return;
+  const{error}=await sb.from('vendas').delete().eq('id',id);
+  if(error){toast('Erro ao descartar','erro');return;}
+  toast('Venda descartada.','sucesso');
+  carregarVendasRevisar();
+}
+
+async function sincronizarClickUp(){
+  const icon=document.getElementById('cu-sync-icon');
+  if(icon)icon.style.animation='spin 1s linear infinite';
+  try{
+    const res=await fetch('https://fhuromvcoujzmikxxjnv.supabase.co/functions/v1/clickup-sync-vendas',{method:'POST',headers:{'Content-Type':'application/json'},body:'{}'});
+    const data=await res.json();
+    if(!res.ok)throw new Error(data.error||'Erro na sincronização');
+    const novas=data.criados??0;
+    toast(`Sincronizado! ${novas} nova(s) venda(s) encontrada(s).`,'sucesso');
+    await carregarVendasRevisar();
+  }catch(e){
+    toast('Erro ao sincronizar: '+e.message,'erro');
+  }finally{
+    if(icon)icon.style.animation='';
+  }
 }
 
 function renderListaVendas(){
