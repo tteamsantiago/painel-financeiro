@@ -8581,18 +8581,17 @@ async function renderLembretes(){
   const em7Str=em7.toISOString().slice(0,10);
   const em30Str=em30.toISOString().slice(0,10);
 
-  const[rParc,rRen]=await Promise.all([
+  const FUNC_URL='https://fhuromvcoujzmikxxjnv.supabase.co/functions/v1';
+  const[rParc,rContratos]=await Promise.all([
     sb.from('pagamentos').select('id,descricao,valor,data_prevista,venda_id,vendas!inner(aluno_nome)')
       .eq('recebido',false).eq('vendas.status','ativa').lte('data_prevista',em7Str).order('data_prevista'),
-    sb.from('vendas').select('id,aluno_nome,vencimento_plano')
-      .eq('status','ativa').not('vencimento_plano','is',null).lte('vencimento_plano',em30Str)
-      .order('vencimento_plano'),
+    fetch(`${FUNC_URL}/notion-contratos`,{method:'POST',headers:{'Content-Type':'application/json'}}).then(r=>r.json()).catch(()=>({})),
   ]);
 
   const parcVencidas=(rParc.data||[]).filter(p=>p.data_prevista<hojeStr);
   const parcVencendo=(rParc.data||[]).filter(p=>p.data_prevista>=hojeStr);
-  const renVencidas=(rRen.data||[]).filter(v=>v.vencimento_plano<hojeStr);
-  const renVencendo=(rRen.data||[]).filter(v=>v.vencimento_plano>=hojeStr);
+  const renVencidas=rContratos.vencidas||[];
+  const renVencendo=rContratos.vencendo||[];
 
   const total=parcVencidas.length+parcVencendo.length+renVencidas.length+renVencendo.length;
   if(total===0){card.innerHTML='<div style="color:#94a3b8;font-size:13px;text-align:center;padding:8px;">Nenhum lembrete no momento</div>';return;}
@@ -8624,10 +8623,13 @@ async function renderLembretes(){
   </div>`;
 
   const linhaRen=(v,urgente)=>`<div style="display:flex;justify-content:space-between;align-items:center;background:${urgente?'#fef2f2':'#f0fdf4'};border:1px solid ${urgente?'#fecaca':'#bbf7d0'};border-radius:8px;padding:8px 12px;font-size:12px;">
-    <div><span style="font-weight:600;color:#374151;">${v.aluno_nome||'—'}</span></div>
+    <div>
+      <span style="font-weight:600;color:#374151;">${v.nome||'—'}</span>
+      ${v.plano?`<span style="color:#6b7280;margin-left:6px;">${v.plano}</span>`:''}
+    </div>
     <div style="text-align:right;">
-      <span style="color:#6b7280;">Plano vence em </span>
-      <span style="font-weight:700;color:${urgente?'#991b1b':'#166534'};">${fmtD(v.vencimento_plano)}</span>
+      <span style="color:#6b7280;">Contrato vence </span>
+      <span style="font-weight:700;color:${urgente?'#991b1b':'#166534'};">${fmtD(v.final_contrato)}</span>
     </div>
   </div>`;
 
@@ -9354,14 +9356,15 @@ async function verificarVencimentosHoje(){
   if(sessionStorage.getItem('popupVencHoje')) return;
   const hoje=new Date(); hoje.setHours(0,0,0,0);
   const hojeStr=hoje.toISOString().slice(0,10);
-  const[rParc,rRen]=await Promise.all([
+  const FUNC_URL='https://fhuromvcoujzmikxxjnv.supabase.co/functions/v1';
+  const[rParc,rContratos]=await Promise.all([
     sb.from('pagamentos').select('descricao,valor,venda_id,vendas!inner(aluno_nome)')
       .eq('recebido',false).eq('vendas.status','ativa').eq('data_prevista',hojeStr),
-    sb.from('vendas').select('aluno_nome,vencimento_plano')
-      .eq('status','ativa').eq('vencimento_plano',hojeStr),
+    fetch(`${FUNC_URL}/notion-contratos`,{method:'POST',headers:{'Content-Type':'application/json'}}).then(r=>r.json()).catch(()=>({})),
   ]);
   const parcs=rParc.data||[];
-  const rens=rRen.data||[];
+  // contratos com Final do Contrato = hoje (vindos do Notion via Edge Function)
+  const rens=(rContratos.vencendo||[]).filter(v=>v.final_contrato===hojeStr);
   if(!parcs.length && !rens.length) return;
   sessionStorage.setItem('popupVencHoje','1');
   const fmtV=v=>v!=null?'R$ '+parseFloat(v).toLocaleString('pt-BR',{minimumFractionDigits:2}):'—';
@@ -9378,10 +9381,10 @@ async function verificarVencimentosHoje(){
   }
   if(rens.length){
     corpo+=`<div>
-      <div style="font-size:11px;font-weight:700;color:#92400e;text-transform:uppercase;letter-spacing:.06em;margin-bottom:8px;">📋 Planos vencendo hoje (${rens.length})</div>
+      <div style="font-size:11px;font-weight:700;color:#92400e;text-transform:uppercase;letter-spacing:.06em;margin-bottom:8px;">📋 Contratos vencendo hoje (${rens.length})</div>
       ${rens.map(v=>`<div style="display:flex;justify-content:space-between;align-items:center;padding:8px 12px;background:#fffbeb;border:1px solid #fde68a;border-radius:8px;margin-bottom:6px;font-size:13px;">
-        <span style="font-weight:600;color:#1e293b;">${v.aluno_nome||'—'}</span>
-        <span style="font-size:12px;color:#92400e;">Plano vence hoje</span>
+        <span style="font-weight:600;color:#1e293b;">${v.nome||'—'}</span>
+        <span style="font-size:12px;color:#92400e;">Contrato vence hoje</span>
       </div>`).join('')}
     </div>`;
   }
