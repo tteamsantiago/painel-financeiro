@@ -8582,10 +8582,10 @@ async function renderLembretes(){
   const em30Str=em30.toISOString().slice(0,10);
 
   const[rParc,rRen]=await Promise.all([
-    sb.from('pagamentos').select('id,descricao,valor,data_prevista,venda_id,vendas(aluno_nome)')
-      .eq('recebido',false).lte('data_prevista',em7Str).order('data_prevista'),
+    sb.from('pagamentos').select('id,descricao,valor,data_prevista,venda_id,vendas!inner(aluno_nome)')
+      .eq('recebido',false).eq('vendas.status','ativa').lte('data_prevista',em7Str).order('data_prevista'),
     sb.from('vendas').select('id,aluno_nome,vencimento_plano')
-      .not('vencimento_plano','is',null).lte('vencimento_plano',em30Str)
+      .eq('status','ativa').not('vencimento_plano','is',null).lte('vencimento_plano',em30Str)
       .order('vencimento_plano'),
   ]);
 
@@ -9355,10 +9355,10 @@ async function verificarVencimentosHoje(){
   const hoje=new Date(); hoje.setHours(0,0,0,0);
   const hojeStr=hoje.toISOString().slice(0,10);
   const[rParc,rRen]=await Promise.all([
-    sb.from('pagamentos').select('descricao,valor,venda_id,vendas(aluno_nome)')
-      .eq('recebido',false).eq('data_prevista',hojeStr),
+    sb.from('pagamentos').select('descricao,valor,venda_id,vendas!inner(aluno_nome)')
+      .eq('recebido',false).eq('vendas.status','ativa').eq('data_prevista',hojeStr),
     sb.from('vendas').select('aluno_nome,vencimento_plano')
-      .eq('vencimento_plano',hojeStr),
+      .eq('status','ativa').eq('vencimento_plano',hojeStr),
   ]);
   const parcs=rParc.data||[];
   const rens=rRen.data||[];
