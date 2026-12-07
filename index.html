@@ -7742,8 +7742,15 @@ async function gerarParcelasVenda(venda){
   const forma   = venda.forma_pagamento_nf||'pix';
   if(!dataIni) return {error:'data_inicio ausente'};
 
-  const base    = new Date(dataIni+'T12:00:00');
-  const diaVenc = parseInt(venda.dia_vencimento)||base.getDate();
+  // Base do calendário: usa data_primeira_parcela se disponível, senão data_inicio
+  const dataParcBase = venda.data_primeira_parcela || dataIni;
+  const base    = new Date(dataParcBase+'T12:00:00');
+  // Dia de vencimento: da data_primeira_parcela, ou fallback para dia_vencimento legado, ou dia da data_inicio
+  const diaVenc = venda.data_primeira_parcela
+    ? base.getDate()
+    : (parseInt(venda.dia_vencimento)||base.getDate());
+  // Valor da parcela: usa valor_parcela explícito se preenchido, senão calcula
+  const vlrParc_manual = parseFloat(venda.valor_parcela)||0;
   const parcelas= [];
 
   if(n<=1){
@@ -7755,7 +7762,7 @@ async function gerarParcelasVenda(venda){
     });
   } else if(entrada>0){
     // Entrada no dia da adesão + (n-1) parcelas mensais
-    const vlrParc=Math.round((total-entrada)/(n-1)*100)/100;
+    const vlrParc = vlrParc_manual>0 ? vlrParc_manual : Math.round((total-entrada)/(n-1)*100)/100;
     parcelas.push({
       venda_id:venda.id, numero_parcela:1,
       descricao:`Entrada (1/${n})`,
@@ -7763,16 +7770,18 @@ async function gerarParcelasVenda(venda){
       recebido:false, forma_pagamento_nf:forma,
     });
     for(let i=2;i<=n;i++){
+      // Com data_primeira_parcela: offset 0 = exatamente essa data; sem ela: mantém comportamento legado (offset i-1)
+      const offset = venda.data_primeira_parcela ? (i-2) : (i-1);
       parcelas.push({
         venda_id:venda.id, numero_parcela:i,
         descricao:`Parcela ${i}/${n}`,
-        valor:vlrParc, data_prevista:calcDataParcela(base,i-1,diaVenc),
+        valor:vlrParc, data_prevista:calcDataParcela(base,offset,diaVenc),
         recebido:false, forma_pagamento_nf:forma,
       });
     }
   } else {
     // N parcelas iguais mensais
-    const vlrParc=Math.round(total/n*100)/100;
+    const vlrParc = vlrParc_manual>0 ? vlrParc_manual : Math.round(total/n*100)/100;
     for(let i=1;i<=n;i++){
       parcelas.push({
         venda_id:venda.id, numero_parcela:i,
