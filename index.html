@@ -5351,11 +5351,12 @@ async function carregarRoleUsuario(){
     carregarPaginaInfluencers();
     return;
   }
-  USUARIO_ROLE='admin';
-  USUARIO_PAGINAS=null;
-  USUARIO_PODE_EDITAR=true;
-  aplicarPermissoes();
-  aplicarModoEdicao();
+  // Login que nao e da equipe nem influenciadora (ex.: aluno dos Desafios): sem acesso ao painel
+  USUARIO_ROLE=null;
+  await sb.auth.signOut();
+  showLogin();
+  const erroEl=document.getElementById('login-erro');
+  if(erroEl) erroEl.textContent='Este login não tem acesso ao painel.';
 }
 
 function aplicarModoEdicao(){
