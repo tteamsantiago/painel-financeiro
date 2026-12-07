@@ -5320,6 +5320,15 @@ async function carregarRoleUsuario(){
   // Check colaboradores first
   const {data}=await sb.from('colaboradores').select('role,nome,paginas_permitidas,apenas_visualizar').eq('email',USUARIO_EMAIL).maybeSingle();
   if(data){
+    // Perfil "portal" (estagiarias): so acessa o Portal do Aluno, nunca o painel
+    if(data.role==='portal'){
+      USUARIO_ROLE=null;
+      await sb.auth.signOut();
+      showLogin();
+      const erroEl=document.getElementById('login-erro');
+      if(erroEl) erroEl.textContent='Este login é só do Portal do Aluno.';
+      return;
+    }
     USUARIO_ROLE=data.role||'admin';
     USUARIO_PAGINAS=data.paginas_permitidas||null;
     USUARIO_PODE_EDITAR=!(data.apenas_visualizar||false);
@@ -5412,9 +5421,9 @@ function renderizarEquipe(){
     grid.innerHTML='<div style="text-align:center;padding:40px;color:#94a3b8;grid-column:1/-1;">Nenhum colaborador cadastrado ainda.</div>';
     return;
   }
-  const RL={admin:'Admin',financeiro:'Financeiro',crm:'CRM',visualizador:'Visualizador'};
-  const RC={admin:'#7c3aed',financeiro:'#0891b2',crm:'#059669',visualizador:'#6b7280'};
-  const RB={admin:'#ede9fe',financeiro:'#cffafe',crm:'#d1fae5',visualizador:'#f3f4f6'};
+  const RL={admin:'Admin',financeiro:'Financeiro',crm:'CRM',visualizador:'Visualizador',portal:'Portal do Aluno'};
+  const RC={admin:'#7c3aed',financeiro:'#0891b2',crm:'#059669',visualizador:'#6b7280',portal:'#1d6fe0'};
+  const RB={admin:'#ede9fe',financeiro:'#cffafe',crm:'#d1fae5',visualizador:'#f3f4f6',portal:'#e0ecfc'};
   grid.innerHTML=COLABS.filter(c=>c.ativo).map(c=>{
     const ini=c.nome.split(' ').map(w=>w[0]).slice(0,2).join('').toUpperCase();
     const isSelf=c.email===USUARIO_EMAIL;
@@ -5477,6 +5486,7 @@ function abrirConvidarColab(){
           <option value="financeiro">Financeiro — painel financeiro e lançamentos</option>
           <option value="crm" selected>CRM — CRM, alunos e contratos</option>
           <option value="visualizador">Visualizador — somente dashboard</option>
+          <option value="portal">Portal do Aluno — só a área da equipe do portal, sem painel</option>
         </select>
       </div>
       <div>
@@ -5533,11 +5543,11 @@ async function enviarConvite(){
   const email=document.getElementById('ci-email').value.trim();
   const senha=document.getElementById('ci-senha').value;
   const role=document.getElementById('ci-role').value;
-  const paginas=[...document.querySelectorAll('[name="ci-pag"]:checked')].map(cb=>cb.value);
+  const paginas=role==='portal'?[]:[...document.querySelectorAll('[name="ci-pag"]:checked')].map(cb=>cb.value);
   const soLeitura=document.querySelector('[name="ci-modo"]:checked')?.value==='leitura';
   if(!nome||!email){toast('Preencha nome e e-mail','erro');return;}
   if(!senha||senha.length<6){toast('Senha deve ter pelo menos 6 caracteres','erro');return;}
-  if(!paginas.length){toast('Selecione ao menos uma página','erro');return;}
+  if(!paginas.length&&role!=='portal'){toast('Selecione ao menos uma página','erro');return;}
   const btn=document.querySelector('#modal-footer .btn');
   btn.disabled=true;btn.textContent='Criando...';
   try{
@@ -5573,6 +5583,7 @@ function abrirEditarRole(email,nome,roleAtual){
           <option value="financeiro" ${roleAtual==='financeiro'?'selected':''}>Financeiro — painel financeiro</option>
           <option value="crm" ${roleAtual==='crm'?'selected':''}>CRM — CRM e alunos</option>
           <option value="visualizador" ${roleAtual==='visualizador'?'selected':''}>Visualizador — somente dashboard</option>
+          <option value="portal" ${roleAtual==='portal'?'selected':''}>Portal do Aluno — sem acesso ao painel</option>
         </select>
       </div>
       <div>
@@ -5645,10 +5656,10 @@ function toggleModalSenha(id, btn){
 
 async function salvarRole(email){
   const role=document.getElementById('er-role').value;
-  const paginas=[...document.querySelectorAll('[name="er-pag"]:checked')].map(cb=>cb.value);
+  const paginas=role==='portal'?[]:[...document.querySelectorAll('[name="er-pag"]:checked')].map(cb=>cb.value);
   const senha=document.getElementById('er-senha')?.value||'';
   const soLeitura=document.querySelector('[name="er-modo"]:checked')?.value==='leitura';
-  if(!paginas.length){toast('Selecione ao menos uma página','erro');return;}
+  if(!paginas.length&&role!=='portal'){toast('Selecione ao menos uma página','erro');return;}
   const btn=document.querySelector('#modal-footer .btn');
   btn.disabled=true;btn.textContent='Salvando...';
   try{
@@ -8595,7 +8606,7 @@ async function renderLembretes(){
   const[rParc,rContratos]=await Promise.all([
     sb.from('pagamentos').select('id,descricao,valor,data_prevista,venda_id,vendas!inner(aluno_nome)')
       .eq('recebido',false).eq('vendas.status','ativa').lte('data_prevista',em7Str).order('data_prevista'),
-    fetch(`${FUNC_URL}/notion-contratos`,{method:'POST',headers:{'Content-Type':'application/json'}}).then(r=>r.json()).catch(()=>({})),
+    fnCall('notion-contratos',{}).catch(()=>({})),
   ]);
 
   const parcVencidas=(rParc.data||[]).filter(p=>p.data_prevista<hojeStr);
@@ -9370,7 +9381,7 @@ async function verificarVencimentosHoje(){
   const[rParc,rContratos]=await Promise.all([
     sb.from('pagamentos').select('descricao,valor,venda_id,vendas!inner(aluno_nome)')
       .eq('recebido',false).eq('vendas.status','ativa').eq('data_prevista',hojeStr),
-    fetch(`${FUNC_URL}/notion-contratos`,{method:'POST',headers:{'Content-Type':'application/json'}}).then(r=>r.json()).catch(()=>({})),
+    fnCall('notion-contratos',{}).catch(()=>({})),
   ]);
   const parcs=rParc.data||[];
   // contratos com Final do Contrato = hoje (vindos do Notion via Edge Function)
