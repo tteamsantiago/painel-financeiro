@@ -8165,6 +8165,7 @@ function adicionarLinhaParcela(desc='',valor=0,data='',id=null,recebido=false,re
   const el=document.createElement('div');
   el.style.cssText='display:grid;grid-template-columns:1fr 100px 130px 72px auto auto;gap:6px;align-items:center;padding:4px 0;';
   el.dataset.parcelaId=id||'';
+  el.dataset.recebidoOrig=recebido?'1':'0';
   el.dataset.recebidoEm=recebidoEm||'';
   el.dataset.formaNf=formaNf||'pix';
   const nfBg=formaNf==='cartao'?'#dbeafe':'#dcfce7';
@@ -8207,17 +8208,25 @@ async function salvarVenda(){
   if(!valor||valor<=0){toast('Informe o valor','erro');if(btn){btn.disabled=false;btn.textContent='Salvar';}return;}
   const vendaDados={aluno_nome:aluno,data_venda:data,valor_total:valor,tipo_pagamento:tipo,influencer_id,vendedora_id,observacoes:obs,dados_cliente:dadosCliente,origem};
   let vendaId=VENDA_EDITING_ID,error;
+  let idsRemover=[];const idsBanco=new Set();
   if(vendaId){
+    // Parcelas são atualizadas no lugar (não apagadas e recriadas) para não perder o vínculo com o Asaas
+    const{data:atuais,error:eb}=await sb.from('pagamentos').select('id,asaas_payment_id').eq('venda_id',vendaId);
+    if(eb||!atuais){toast('Erro ao ler as parcelas. Nada foi alterado.','erro');return;}
+    const mantidas=new Set([...document.querySelectorAll('#mv-parcelas-list > div')].filter(l=>(parseFloat(l.querySelectorAll('input')[1].value)||0)>0||((tipo==='avista'||tipo==='credito')&&valor>0)).map(l=>l.dataset.parcelaId).filter(Boolean));
+    atuais.forEach(p=>idsBanco.add(p.id));
+    const remover=atuais.filter(p=>!mantidas.has(p.id));
+    if(remover.some(p=>p.asaas_payment_id)){toast('Uma parcela removida está vinculada ao Asaas. Nada foi alterado.','erro');return;}
+    idsRemover=remover.map(p=>p.id);
     ({error}=await sb.from('vendas').update(vendaDados).eq('id',vendaId));
     if(error){toast('Erro ao salvar','erro');return;}
-    await sb.from('pagamentos').delete().eq('venda_id',vendaId);
   } else {
     const{data:nv,error:ei}=await sb.from('vendas').insert(vendaDados).select('id').single();
     if(ei||!nv){toast('Erro ao criar venda','erro');return;}
     vendaId=nv.id;
   }
   const linhas=document.querySelectorAll('#mv-parcelas-list > div');
-  const parcelas=[];const hoje=new Date().toISOString().split('T')[0];
+  const parcelas=[];const parcelasAtualizar=[];const hoje=new Date().toISOString().split('T')[0];
   linhas.forEach(linha=>{
     const inputs=linha.querySelectorAll('input');
     const d=inputs[0].value.trim()||'Parcela';
@@ -8229,17 +8238,28 @@ async function salvarVenda(){
     const recEm=linha.dataset.recebidoEm||null;
     const recEmValido=/^\d{4}-\d{2}-\d{2}$/.test(recEm)?recEm:null;
     const fnf=linha.dataset.formaNf||(tipo==='credito'?'cartao':'pix');
-    if(v>0)parcelas.push({venda_id:vendaId,descricao:d,valor:v,data_prevista:dp,recebido:rec,data_recebido:rec?(recEmValido||data||hoje):null,forma_pagamento_nf:fnf});
+    if(v<=0)return;
+    const base={descricao:d,valor:v,data_prevista:dp,forma_pagamento_nf:fnf};
+    const receb={recebido:rec,data_recebido:rec?(recEmValido||data||hoje):null};
+    const pid=linha.dataset.parcelaId;
+    // Só mexe em "recebido" se a pessoa mudou a caixinha (não desfaz uma baixa automática feita com a tela aberta)
+    if(pid&&idsBanco.has(pid))parcelasAtualizar.push({id:pid,dados:(linha.dataset.recebidoOrig==='1')===rec?base:{...base,...receb}});
+    else parcelas.push({venda_id:vendaId,...base,...receb});
   });
   // Se a lista estava vazia (parcelas não geradas no formulário), cria automaticamente
-  if(parcelas.length===0&&valor>0){
+  if(parcelas.length===0&&parcelasAtualizar.length===0&&valor>0){
     const recAuto=tipo==='avista';
     const fnfAuto=tipo==='credito'?'cartao':'pix';
     const descAuto=tipo==='avista'?'Pagamento à vista':tipo==='credito'?'Cartão de Crédito':'Pagamento';
     parcelas.push({venda_id:vendaId,descricao:descAuto,valor,data_prevista:data||hoje,recebido:recAuto,data_recebido:recAuto?(data||hoje):null,forma_pagamento_nf:fnfAuto});
   }
-  if(parcelas.length){const{error:ep}=await sb.from('pagamentos').insert(parcelas);if(ep)toast('Venda salva mas erro nas parcelas','aviso');}
-  toast(VENDA_EDITING_ID?'Venda atualizada!':'Venda registrada!','sucesso');
+  let erroParc=false;
+  for(const u of parcelasAtualizar){const{error:eu}=await sb.from('pagamentos').update(u.dados).eq('id',u.id);if(eu)erroParc=true;}
+  if(parcelas.length){const{error:ep}=await sb.from('pagamentos').insert(parcelas);if(ep)erroParc=true;}
+  // Só apaga o que foi removido da lista, e só depois que o resto foi salvo
+  if(!erroParc&&idsRemover.length){const{error:ed}=await sb.from('pagamentos').delete().in('id',idsRemover).is('asaas_payment_id',null);if(ed)erroParc=true;}
+  if(erroParc)toast('Venda salva mas erro nas parcelas','aviso');
+  else toast(VENDA_EDITING_ID?'Venda atualizada!':'Venda registrada!','sucesso');
   fecharModalVenda();
   await carregarDadosVendas();popularSelectMeses();renderTabVendas(VENDAS_TAB);
   }catch(e){toast('Erro ao salvar venda: '+e.message,'erro');}
