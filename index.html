@@ -1632,6 +1632,7 @@ body[data-readonly] [data-write],body[data-readonly] .btn-marcar{display:none!im
       </select>
       <select id="p-filtro-mes" onchange="renderListaPagamentos()" style="width:160px;"></select>
       <input type="text" id="p-busca" placeholder="Buscar aluno..." style="flex:1;min-width:180px;" oninput="renderListaPagamentos()">
+      <button type="button" class="btn" data-write onclick="abrirVincularAsaas()" style="background:#fff;color:#2563eb;border:1px solid #2563eb;">Vincular com Asaas</button>
     </div>
     <div class="card">
       <div class="tw">
@@ -7557,6 +7558,42 @@ function popularSelectMeses(){
 }
 
 function mudarMesGlobal(mes){VENDAS_MES_COM=mes;const exp=document.getElementById('v-export-mes');if(exp&&exp.value!==mes)exp.value=mes;renderTabVendas(VENDAS_TAB);}
+// ── Vincular cobranças do Asaas às parcelas (só lê o Asaas; grava só após confirmar) ──
+let VINC_PROPOSTAS=[];
+function fecharVincularAsaas(){const m=document.getElementById('vinc-asaas-modal');if(m)m.remove();}
+async function abrirVincularAsaas(){
+  fecharVincularAsaas();
+  const m=document.createElement('div');
+  m.id='vinc-asaas-modal';
+  m.style.cssText='position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:150;display:flex;align-items:center;justify-content:center;padding:16px;';
+  m.innerHTML='<div style="background:#fff;border-radius:12px;max-width:760px;width:100%;max-height:85vh;display:flex;flex-direction:column;"><div style="padding:16px 20px;border-bottom:1px solid #e5e7eb;display:flex;justify-content:space-between;align-items:center;"><b style="font-size:15px;">Vincular cobranças do Asaas</b><button type="button" onclick="fecharVincularAsaas()" style="background:none;border:none;font-size:20px;cursor:pointer;color:#6b7280;">×</button></div><div id="vinc-asaas-corpo" style="padding:16px 20px;overflow:auto;font-size:13px;color:#374151;">Buscando no Asaas... (só leitura)</div></div>';
+  document.body.appendChild(m);
+  const corpo=document.getElementById('vinc-asaas-corpo');
+  try{
+    const r=await fnCall('asaas-vincular',{acao:'propor'});
+    if(r.error){corpo.innerHTML='<div style="color:#b91c1c;">'+esc(r.error)+'</div>';return;}
+    VINC_PROPOSTAS=r.propostas||[];
+    const resumo='<div style="color:#6b7280;margin-bottom:12px;">Casei por <b>valor + data de vencimento</b>. Nada foi gravado ainda.</div>';
+    const avisos=(r.ambiguas?'<div style="margin-top:10px;color:#92400e;">'+r.ambiguas+' parcela(s) ficaram de fora porque há mais de uma cobrança igual (mesmo valor e data). Essas ficam para vincular depois.</div>':'')
+      +'<div style="margin-top:6px;color:#6b7280;">Parcelas sem cobrança no Asaas: '+(r.parcelas_sem_cobranca||0)+' · Cobranças sem parcela no painel: '+(r.cobrancas_sem_parcela||0)+'</div>';
+    if(!VINC_PROPOSTAS.length){corpo.innerHTML=resumo+'<div style="padding:16px;text-align:center;color:#6b7280;">Nenhuma parcela casou com uma cobrança.</div>'+avisos;return;}
+    const linhas=VINC_PROPOSTAS.map((p,i)=>'<tr><td style="padding:6px 4px;"><input type="checkbox" class="vinc-chk" data-i="'+i+'" checked></td><td style="padding:6px 4px;">'+esc(p.aluno)+'</td><td style="padding:6px 4px;">'+esc(p.descricao)+'</td><td style="padding:6px 4px;white-space:nowrap;">R$ '+Number(p.valor).toLocaleString('pt-BR',{minimumFractionDigits:2})+'</td><td style="padding:6px 4px;white-space:nowrap;">'+esc(p.vencimento.split('-').reverse().join('/'))+'</td><td style="padding:6px 4px;">'+esc(p.status_asaas)+'</td></tr>').join('');
+    corpo.innerHTML=resumo+'<table style="width:100%;border-collapse:collapse;"><thead><tr style="text-align:left;color:#6b7280;font-size:12px;"><th></th><th>Aluno</th><th>Parcela</th><th>Valor</th><th>Vence</th><th>No Asaas</th></tr></thead><tbody>'+linhas+'</tbody></table>'+avisos
+      +'<div style="margin-top:16px;display:flex;gap:8px;justify-content:flex-end;"><button type="button" class="btn" onclick="fecharVincularAsaas()" style="background:#fff;color:#374151;border:1px solid #d1d5db;">Cancelar</button><button type="button" class="btn bp" id="vinc-asaas-ok" onclick="confirmarVincularAsaas()">Vincular selecionadas</button></div>';
+  }catch(e){corpo.innerHTML='<div style="color:#b91c1c;">Não consegui consultar o Asaas: '+esc(e.message||'erro')+'</div>';}
+}
+async function confirmarVincularAsaas(){
+  const marcados=[...document.querySelectorAll('.vinc-chk:checked')].map(c=>VINC_PROPOSTAS[+c.dataset.i]).filter(Boolean);
+  if(!marcados.length){toast('Marque ao menos uma parcela','erro');return;}
+  const btn=document.getElementById('vinc-asaas-ok');btn.disabled=true;btn.textContent='Gravando...';
+  try{
+    const r=await fnCall('asaas-vincular',{acao:'gravar',vinculos:marcados.map(p=>({parcela_id:p.parcela_id,payment_id:p.payment_id}))});
+    if(r.error){toast(r.error,'erro');btn.disabled=false;btn.textContent='Vincular selecionadas';return;}
+    const extra=(r.ja_pagas_no_asaas||[]).length;
+    document.getElementById('vinc-asaas-corpo').innerHTML='<div style="padding:12px 0;"><b>'+r.gravados+' parcela(s) vinculada(s).</b>'+(r.recusados?'<div style="color:#92400e;margin-top:6px;">'+r.recusados+' foram recusadas na conferência (valor, data ou vínculo mudou).</div>':'')+(extra?'<div style="color:#92400e;margin-top:6px;">'+extra+' dessas já aparecem como pagas no Asaas, mas continuam pendentes aqui. Eu não marquei nada como recebido.</div>':'')+'</div><div style="text-align:right;"><button type="button" class="btn bp" onclick="fecharVincularAsaas()">Fechar</button></div>';
+  }catch(e){toast('Erro: '+(e.message||''),'erro');btn.disabled=false;btn.textContent='Vincular selecionadas';}
+}
+
 function mudarTabVendas(tab,btn){
   VENDAS_TAB=tab;
   document.querySelectorAll('#page-vendas .vtab').forEach(t=>t.classList.remove('active'));
